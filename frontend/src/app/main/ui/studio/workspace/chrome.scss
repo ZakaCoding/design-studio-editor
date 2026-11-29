@@ -368,3 +368,16 @@ $panels: '[id="left-sidebar-aside"], [id="right-sidebar-aside"]';
 
   color: ds.token("craft-default");
 }
+
+// Four tabs in the design panel: each as wide as its word needs, so
+// "Prototype" is not cut; the track still fills the row.
+#{$scope} [id="right-sidebar-aside"] {
+  #{ws.on("main_ui_ds_layout_tab_switcher__tab-list")} {
+    grid-auto-columns: auto;
+  }
+
+  #{ws.on("main_ui_ds_layout_tab_switcher__tab")} {
+    padding-inline: 6px;
+  }
+}
+
