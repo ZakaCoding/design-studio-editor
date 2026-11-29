@@ -15,6 +15,7 @@
    [app.main.data.common :as dcm]
    [app.main.data.dashboard :as dd]
    [app.main.data.event :as-alias ev]
+   [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.studio.dashboard.handoff :as handoff]
    [app.main.ui.studio.dashboard.rules :as rules]
@@ -135,3 +136,25 @@
                      :data-testid "ds-hero-chip"
                      :on-click on-chip}
             label]]))]]))
+
+(mf/defc craft-upsell*
+  "D1b (design sync, owner 28 Nov 2026): the home of a member without Craft
+  also leads with Craft, as an invitation in the hero's place: what Craft
+  does and the way to the plans, the page's only accent button. `price` is
+  the Monthly price as text (optional)."
+  [{:keys [price]}]
+  (let [on-plans (mf/use-fn #(st/emit! (rt/nav :settings-subscription)))]
+    [:section {:class (stl/css :hero :upsell)
+               :aria-labelledby "ds-upsell-title"
+               :data-testid "ds-craft-upsell"}
+     [:span {:class (stl/css :tag)} (tr "ds.upsell.tag")]
+     [:h2 {:id "ds-upsell-title" :class (stl/css :title)} (tr "ds.upsell.title")]
+     [:p {:class (stl/css :upsell-text)} (tr "ds.upsell.text")]
+     [:div {:class (stl/css :upsell-row)}
+      [:button {:class (stl/css :submit)
+                :type "button"
+                :on-click on-plans
+                :data-testid "ds-upsell-plans"}
+       (tr "ds.upsell.plans")]
+      (when (some? price)
+        [:span {:class (stl/css :upsell-price)} (tr "ds.upsell.price" price)])]]))

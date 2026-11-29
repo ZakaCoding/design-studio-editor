@@ -8120,6 +8120,30 @@ msgstr "Layer"
 msgid "ds.settings.ai-access-side"
 msgstr "Akses AI"
 
+msgid "ds.settings.craft-side"
+msgstr "Craft"
+
+msgid "ds.connect.chip.on"
+msgstr "AI aktif"
+
+msgid "ds.connect.chip.app"
+msgstr "AI aktif · %s"
+
+msgid "ds.upsell.tag"
+msgstr "Craft · Monthly dan Founder Lifetime"
+
+msgid "ds.upsell.title"
+msgstr "Desain dari satu kalimat"
+
+msgid "ds.upsell.text"
+msgstr "Craft merencanakan bersamamu lalu membangunnya di canvas. Editor, MCP, dan penyimpanan 1 GB tetap gratis."
+
+msgid "ds.upsell.plans"
+msgstr "Lihat paket →"
+
+msgid "ds.upsell.price"
+msgstr "Monthly mulai %s"
+
 msgid "ds.settings.options-side"
 msgstr "Bahasa dan tampilan"
 

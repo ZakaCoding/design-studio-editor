@@ -230,17 +230,12 @@
                           :project-id project-id}]]
         recent]
 
+       ;; D1b: without Craft the home leads with the invitation, not the
+       ;; four start cards (they stay on the first, empty home).
        (and can-edit (some? project-id) (some? state))
        [:*
-        [:section {:class (stl/css :section)
-                   :aria-labelledby "ds-home-start-title"}
-         [:h2 {:id "ds-home-start-title" :class (stl/css :section-title)}
-          (tr "ds.home.start.title")]
-         [:> guard* {}
-          [:> start-cards* {:team-id team-id
-                            :project-id project-id
-                            :has-craft false
-                            :price price}]]]
+        [:> guard* {}
+         [:> hero/craft-upsell* {:price price}]]
         recent]
 
        :else

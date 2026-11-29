@@ -36,6 +36,18 @@
        [:span {:class (stl/css :black-button-plus) :aria-hidden true} "+"])
      [:span {:class (stl/css :black-button-label)} children]]))
 
+(mf/defc outline-button*
+  "The outline pill: the secondary action when Craft leads the page (D1,
+  design sync 29 Nov 2026: \"+ New file\" on the home). `plus` puts a +
+  before the label. Other props go to the <button>."
+  [{:keys [plus class children] :rest props}]
+  (let [props (mf/spread-props props {:type "button"
+                                      :class [class (stl/css :outline-button)]})]
+    [:> "button" props
+     (when ^boolean plus
+       [:span {:class (stl/css :black-button-plus) :aria-hidden true} "+"])
+     [:span {:class (stl/css :black-button-label)} children]]))
+
 (mf/defc soft-button*
   "The gray pill button next to the black one (\"Undang\")."
   [{:keys [class children] :rest props}]

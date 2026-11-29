@@ -167,3 +167,33 @@
     width: 100%;
   }
 }
+
+// --- D1b: the invitation for members without Craft (same hero, no prompt)
+
+.upsell {
+  padding-block-end: ds.token("space-20");
+}
+
+.upsell-text {
+  max-inline-size: 60ch;
+  margin: ds.token("space-8") 0 0;
+  color: ds.token("text-secondary");
+  font-family: ds.token("font-text");
+  font-size: ds.token("size-14");
+  line-height: 1.5;
+}
+
+.upsell-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ds.token("space-12") ds.token("space-16");
+  margin-block-start: ds.token("space-16");
+}
+
+.upsell-price {
+  color: ds.token("text-body");
+  font-family: ds.token("font-text");
+  font-size: ds.token("size-13");
+  font-weight: ds.token("weight-medium");
+}
