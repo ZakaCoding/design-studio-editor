@@ -33,6 +33,10 @@
 (defonce ^{:doc "True while the dock is open."} open? (atom false))
 (defonce ^{:doc "True while Craft is working."} busy? (atom false))
 
+;; E7: true while the design panel shows its "Craft" tab. The tab is then
+;; the way in, and the dock keeps its floating pill away.
+(defonce tab? (atom false))
+
 ;; A quick prompt Craft has not taken yet (its script may still be loading).
 (defonce ^:private pending (atom nil))
 

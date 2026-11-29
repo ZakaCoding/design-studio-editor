@@ -21,6 +21,8 @@
    [app.main.ui.context :as ctx]
    [app.main.ui.ds.layout.tab-switcher :refer [tab-switcher*]]
    [app.main.ui.inspect.right-sidebar :as hrs]
+   [app.main.ui.studio.workspace.craft-tab :as ds-craft-tab]
+   [app.main.ui.studio.workspace.empty-inspector :refer [empty-inspector*]]
    [app.main.ui.workspace.sidebar.debug-shape-info :refer [debug-shape-info*]]
    [app.main.ui.workspace.sidebar.options.drawing :as drawing]
    [app.main.ui.workspace.sidebar.options.menus.align :refer [align-options*]]
@@ -178,8 +180,12 @@
        [:> drawing/drawing-options*
         {:drawing-state drawing}]
 
+       ;; Design Studio seam (STUDIO-SEAMS.md, E3): what fills the panel
+       ;; under the page options while nothing is selected
        (zero? total-selected)
-       [:> page/options*]
+       [:*
+        [:> page/options*]
+        [:> empty-inspector*]]
 
        :else
        [:> shape-options*
@@ -217,11 +223,13 @@
 
 (defn- on-option-tab-change
   [mode]
-  (let [mode (keyword mode)]
-    (st/emit! (udw/set-options-mode mode))
-    (if (= mode :inspect)
-      (st/emit! :interrupt (dwc/set-workspace-read-only true))
-      (st/emit! :interrupt (dwc/set-workspace-read-only false)))))
+  ;; Design Studio seam (STUDIO-SEAMS.md, E1): the Craft tab opens the dock
+  (when-not (ds-craft-tab/open? mode)
+    (let [mode (keyword mode)]
+      (st/emit! (udw/set-options-mode mode))
+      (if (= mode :inspect)
+        (st/emit! :interrupt (dwc/set-workspace-read-only true))
+        (st/emit! :interrupt (dwc/set-workspace-read-only false))))))
 
 (mf/defc options-content*
   {::mf/private true}
@@ -244,7 +252,8 @@
           (sequence (keep (d/getf objects)) selected))
 
         options-tabs
-        (generate-options-tabs)]
+        (ds-craft-tab/use-tabs (generate-options-tabs)
+                               (and (:can-edit permissions) (not render-context-lost?)))]
 
     (mf/use-effect
      (mf/deps dbg-state)

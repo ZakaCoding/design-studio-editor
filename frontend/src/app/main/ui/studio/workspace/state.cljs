@@ -45,10 +45,12 @@
 
 (defn rail?
   "True when the width rules ask for the Layers rail."
-  [width-class craft-open?]
-  (and (not= width-class :wide)
-       (or (not rail-needs-craft?)
-           (true? craft-open?))))
+  [width-class _craft-open?]
+  ;; E1 (design sync, 29 Nov 2026): the open Craft dock takes the design
+  ;; panel's column, not room from the canvas, so Layers keeps its width.
+  ;; The rule and `layers-action` stay for a layout that needs the rail.
+  (and (not rail-needs-craft?)
+       (not= width-class :wide)))
 
 (defn layers-action
   "What the width rule does to the Layers panel when the need for the rail

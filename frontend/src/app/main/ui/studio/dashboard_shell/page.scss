@@ -85,7 +85,7 @@
   @include ds.control-reset;
   @include ds.type("control-lg");
   @include ds.focusable;
-  @include ds.motion((background-color, color));
+  @include ds.press;
 
   display: inline-flex;
   align-items: center;

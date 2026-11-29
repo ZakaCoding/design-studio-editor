@@ -24,8 +24,8 @@
   // `lift` as `mcp_tip.cljs`.
   inset-block-end: 80px;
   inset-inline-end: var(--ds-offset, 16px);
-  inline-size: min(300px, calc(100vw - 32px));
-  padding: ds.token("space-12") ds.token("space-12") ds.token("space-12") ds.token("space-16");
+  inline-size: min(264px, calc(100vw - 32px));
+  padding: ds.token("space-12") ds.token("space-12") ds.token("space-8") ds.token("space-16");
   border: 1px solid ds.token("border-default");
   border-radius: ds.token("radius-card");
   background-color: ds.token("bg-panel");
@@ -125,11 +125,29 @@
   display: flex;
   align-items: center;
   gap: ds.token("space-8");
-  margin-block-start: ds.token("space-12");
+  margin-block-start: ds.token("space-8");
 }
 
+// E5: the main action as text in the accent, not a filled button.
 .cta {
+  @include ds.control-reset;
+  @include ds.focusable;
+  @include ds.press;
+
   flex: none;
+  block-size: 28px;
+  padding-inline: ds.token("space-8");
+  margin-inline-start: calc(-1 * #{ds.token("space-8")});
+  border-radius: ds.token("radius-control");
+  color: ds.token("accent-default");
+  font-size: ds.token("size-12");
+  font-weight: ds.token("weight-semibold");
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background-color: ds.token("accent-subtle");
+  }
 }
 
 // "Remind me tomorrow": a quiet text button.

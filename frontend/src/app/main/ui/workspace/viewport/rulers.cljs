@@ -12,6 +12,7 @@
    [app.common.math :as mth]
    [app.main.ui.formats :as fmt]
    [app.main.ui.hooks :as hooks]
+   [app.main.ui.studio.workspace.ruler :as ds-ruler]
    [rumext.v2 :as mf]))
 
 (def rulers-pos 15)
@@ -48,23 +49,11 @@
               :width (max 0 (- (:width vbox) ruler-size))
               :height (max 0 (- (:height vbox) ruler-size))}]]]))
 
+;; Design Studio seam (STUDIO-SEAMS.md, E6): the numbers keep a readable
+;; distance at every zoom
 (defn- calculate-step-size
   [zoom]
-  (cond
-    (< 0 zoom 0.008) 10000
-    (< 0.008 zoom 0.015) 5000
-    (< 0.015 zoom 0.04) 2500
-    (< 0.04 zoom 0.07) 1000
-    (< 0.07 zoom 0.2) 500
-    (< 0.2 zoom 0.5) 250
-    (< 0.5 zoom 1) 100
-    (<= 1 zoom 2) 50
-    (< 2 zoom 4) 25
-    (< 4 zoom 6) 10
-    (< 6 zoom 15) 5
-    (< 15 zoom 25) 2
-    (< 25 zoom) 1
-    :else 1))
+  (ds-ruler/step-size zoom))
 
 (defn get-clip-area
   [vbox zoom-inverse axis]
