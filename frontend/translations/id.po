@@ -8144,6 +8144,72 @@ msgstr "Lihat paket →"
 msgid "ds.upsell.price"
 msgstr "Monthly mulai %s"
 
+msgid "ds.craft.tab"
+msgstr "Craft"
+
+msgid "ds.craft.tabs.label"
+msgstr "Panel desain dan Craft"
+
+msgid "ds.inspector.shortcuts"
+msgstr "Pintasan"
+
+msgid "ds.inspector.shortcut.move"
+msgstr "Pindah"
+
+msgid "ds.inspector.shortcut.board"
+msgstr "Board"
+
+msgid "ds.inspector.shortcut.rect"
+msgstr "Persegi"
+
+msgid "ds.inspector.shortcut.ellipse"
+msgstr "Elips"
+
+msgid "ds.inspector.shortcut.text"
+msgstr "Teks"
+
+msgid "ds.inspector.shortcut.comment"
+msgstr "Komentar"
+
+msgid "ds.inspector.shortcut.craft"
+msgstr "Ubah dengan Craft"
+
+msgid "ds.inspector.craft.title"
+msgstr "Yang bisa dilakukan Craft"
+
+msgid "ds.inspector.craft.review"
+msgstr "Tinjau halaman ini"
+
+msgid "ds.inspector.craft.review-text"
+msgstr "Kontras, jarak, dan WCAG, dengan perbaikan sekali klik"
+
+msgid "ds.inspector.craft.review-prompt"
+msgstr "Tinjau halaman ini: kontras, jarak, dan aksesibilitas."
+
+msgid "ds.inspector.craft.section"
+msgstr "Desain bagian baru"
+
+msgid "ds.inspector.craft.section-text"
+msgstr "Jelaskan dalam satu kalimat"
+
+msgid "ds.inspector.craft.section-prompt"
+msgstr "Tambahkan bagian baru di halaman ini yang cocok dengan gayanya: "
+
+msgid "ds.inspector.craft.handoff"
+msgstr "Serahkan ke developer"
+
+msgid "ds.inspector.craft.handoff-text"
+msgstr "Ekspor dan spesifikasi halaman ini"
+
+msgid "ds.inspector.craft.handoff-prompt"
+msgstr "Siapkan handoff developer untuk halaman ini: ekspor dan spesifikasi."
+
+msgid "ds.inspector.craft.open"
+msgstr "Buka Craft →"
+
+msgid "ds.inspector.craft.locked"
+msgstr "Craft mendesain dan meninjau bersamamu di canvas. Tersedia di Monthly dan Founder Lifetime."
+
 msgid "ds.settings.options-side"
 msgstr "Bahasa dan tampilan"
 

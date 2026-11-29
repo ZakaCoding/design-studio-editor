@@ -297,14 +297,24 @@ $panels: '[id="left-sidebar-aside"], [id="right-sidebar-aside"]';
     }
   }
 
-  // Section labels ("HALAMAN", "LAYER", "POSISI & UKURAN"): type style
-  // `label`, mono caps.
+  // Section labels ("Pages", "Layers", "Canvas background"). E4 (design
+  // sync, 29 Nov 2026): the text face in sentence case, like the labels of
+  // Settings; mono is for values only (hex, numbers).
   #{ws.on("main_ui_components_title_bar__title", "main_ui_components_title_bar__title-only")} {
     &,
     & * {
-      @include ds.type("label");
-
       color: ds.token("text-secondary");
+      font-family: ds.token("font-text");
+      font-size: ds.token("size-12");
+      font-weight: ds.token("weight-semibold");
+      line-height: 1.3;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    // Upstream writes these titles in capitals in some translations.
+    &::first-letter {
+      text-transform: uppercase;
     }
   }
 }
@@ -338,3 +348,24 @@ $panels: '[id="left-sidebar-aside"], [id="right-sidebar-aside"]';
 #{$scope} #{ws.on("main_ui_workspace_sidebar__collapse-button")} {
   display: none;
 }
+
+// --- E1 (design sync, 29 Nov 2026): Craft in the design panel's column
+//
+// While the Craft dock is open beside the canvas (`<html
+// data-ds-craft-open="dock" | "overlay">`, set by the dock; a phone's
+// bottom sheet does not set it), the design panel steps aside and the dock
+// stands in its place with the same header and tab row
+// (`craft_dock.cljs`). The canvas and Layers keep their room.
+:global(html[data-ds-craft-open]) #{$scope} [id="right-sidebar-aside"] {
+  display: none;
+}
+
+// The fourth tab of the design panel ("Craft", `craft_tab.cljs`) in the
+// Craft colour, so the way to AI reads as one thing everywhere.
+#{$scope} [id="right-sidebar-aside"] [role="tab"][data-id="craft"] {
+  --tabs-item-fg-color: #{ds.token("craft-default")};
+  --tabs-item-fg-color-hover: #{ds.token("craft-default")};
+
+  color: ds.token("craft-default");
+}
+

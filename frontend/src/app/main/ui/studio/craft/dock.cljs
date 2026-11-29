@@ -114,8 +114,10 @@
     it fills the height of the `craft-dock` mount point and sets only its
     own width);
   - `toggle` \"floating\" (default: the dock shows its own control while it
-    is collapsed) | \"none\" (the layout mounts `craft-toggle*`)."
-  [{:keys [placement toggle]}]
+    is collapsed) | \"none\" (the layout mounts `craft-toggle*`);
+  - `head` (element, optional): rendered above Craft while the dock is
+    open."
+  [{:keys [placement toggle head]}]
   (let [open?     (mf/deref state/open?)
         column?   (= placement "column")
         page      (mf/deref refs/workspace-page)
@@ -299,6 +301,10 @@
         [:span {:class (stl/css :size) :aria-hidden true}
          (tr "ds.craft.dock.width" shown)])
       ;; Shown until ds-craft.js has put the panel in the mount.
+      ;; E1: what the layout puts above Craft (the design panel's header
+      ;; and tabs, while the dock stands in its column).
+      (when (and (some? head) open?)
+        head)
       (when-not (deref attached*)
         [:p {:class (stl/css :waiting) :role "status"}
          (if (deref late*)

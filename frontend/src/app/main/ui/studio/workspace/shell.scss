@@ -22,7 +22,10 @@
   z-index: ds.token("z-panel");
   display: flex;
   min-block-size: 0;
-  margin-block: ws.$edge;
+  // E1: the open dock stands where the design panel is (hidden meanwhile,
+  // `chrome.scss`), one panel edge from the window like that panel.
+  margin: ws.$edge;
+  margin-inline-start: 0;
   block-size: calc(100vh - 2 * #{ws.$edge});
 
   &:empty {

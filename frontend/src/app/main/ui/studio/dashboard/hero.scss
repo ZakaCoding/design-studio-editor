@@ -89,7 +89,7 @@
 .submit {
   @include ds.control-reset;
   @include ds.focusable;
-  @include ds.motion(background-color);
+  @include ds.press;
 
   flex: none;
   height: 40px;

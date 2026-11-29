@@ -1,0 +1,76 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) ZakaCoding
+
+// E1 (design sync, 29 Nov 2026): the head of the Craft dock while it stands
+// in the design panel's column: the panel's header row and its tab row,
+// with the measures of `chrome.scss` (12 px sides, 32 px segmented tabs).
+
+@use "studio/ds" as ds;
+
+.head {
+  @include ds.root;
+
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: ds.token("space-8");
+  padding: ds.token("space-12") ds.token("space-12") ds.token("space-8");
+  border-block-end: 1px solid ds.token("border-default");
+}
+
+.head-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-block-size: 32px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  border-radius: ds.token("radius-md");
+  background: ds.token("bg-subtle");
+}
+
+.tab {
+  @include ds.control-reset;
+  @include ds.focusable(-2px);
+  @include ds.press;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: ds.token("space-4");
+  min-inline-size: 0;
+  block-size: 28px;
+  padding-inline: ds.token("space-8");
+  border-radius: calc(#{ds.token("radius-md")} - 2px);
+  color: ds.token("text-secondary");
+  font-family: ds.token("font-text");
+  font-size: ds.token("size-12");
+  font-weight: ds.token("weight-medium");
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    color: ds.token("text-primary");
+  }
+}
+
+.tab-current {
+  background: ds.token("bg-panel");
+  box-shadow: ds.token("elevation-control");
+  color: ds.token("craft-default");
+  font-weight: ds.token("weight-semibold");
+  cursor: default;
+
+  &:hover {
+    color: ds.token("craft-default");
+  }
+}

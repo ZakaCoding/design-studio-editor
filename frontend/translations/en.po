@@ -11420,6 +11420,72 @@ msgstr "See plans →"
 msgid "ds.upsell.price"
 msgstr "Monthly from %s"
 
+msgid "ds.craft.tab"
+msgstr "Craft"
+
+msgid "ds.craft.tabs.label"
+msgstr "Design panel and Craft"
+
+msgid "ds.inspector.shortcuts"
+msgstr "Shortcuts"
+
+msgid "ds.inspector.shortcut.move"
+msgstr "Move"
+
+msgid "ds.inspector.shortcut.board"
+msgstr "Board"
+
+msgid "ds.inspector.shortcut.rect"
+msgstr "Rectangle"
+
+msgid "ds.inspector.shortcut.ellipse"
+msgstr "Ellipse"
+
+msgid "ds.inspector.shortcut.text"
+msgstr "Text"
+
+msgid "ds.inspector.shortcut.comment"
+msgstr "Comment"
+
+msgid "ds.inspector.shortcut.craft"
+msgstr "Change with Craft"
+
+msgid "ds.inspector.craft.title"
+msgstr "What Craft can do"
+
+msgid "ds.inspector.craft.review"
+msgstr "Review this page"
+
+msgid "ds.inspector.craft.review-text"
+msgstr "Contrast, spacing and WCAG, with one-click fixes"
+
+msgid "ds.inspector.craft.review-prompt"
+msgstr "Review this page: contrast, spacing and accessibility."
+
+msgid "ds.inspector.craft.section"
+msgstr "Design a new section"
+
+msgid "ds.inspector.craft.section-text"
+msgstr "Describe it in one sentence"
+
+msgid "ds.inspector.craft.section-prompt"
+msgstr "Add a new section to this page that fits its style: "
+
+msgid "ds.inspector.craft.handoff"
+msgstr "Hand off to developers"
+
+msgid "ds.inspector.craft.handoff-text"
+msgstr "Export and a spec for this page"
+
+msgid "ds.inspector.craft.handoff-prompt"
+msgstr "Prepare a developer handoff for this page: exports and a spec."
+
+msgid "ds.inspector.craft.open"
+msgstr "Open Craft →"
+
+msgid "ds.inspector.craft.locked"
+msgstr "Craft designs and reviews with you on the canvas. It comes with Monthly and Founder Lifetime."
+
 msgid "ds.settings.options-side"
 msgstr "Language and theme"
 

@@ -15,7 +15,6 @@
   (:require-macros [app.main.style :as stl])
   (:require
    [app.main.ui.studio.craft.quick-prompt :as qp]
-   [app.main.ui.studio.ds :as sds]
    [app.main.ui.studio.mcp-cadence :as cadence]
    [app.main.ui.studio.mcp-tour :as tour]
    [app.main.ui.studio.shell-client :as shell]
@@ -41,7 +40,7 @@
      :dismissed  (field session "dismissed")
      :last-shown (field session "lastShown")}))
 
-(def ^:private card-width 300)
+(def ^:private card-width 264)
 
 (def ^:private gap
   "Gap between the tip and the edges of the canvas area."
@@ -66,14 +65,12 @@
   floating toolbar and the Craft pill, inside the canvas area (the
   workspace shell's `viewport-overlay` mount point).
 
-  While Craft is open (`<html data-ds-craft-open>`, set by the dock) it
-  sits at the left edge of the canvas area, right of Layers or its rail;
-  else at the right edge, in line with the Craft pill. When the selection
-  is under that place and the other side is free, it takes the other
-  side. `height` is the tip's own height in px."
+  It sits at the left edge of the canvas area, right of Layers or its
+  rail (E2: one place for notices; the right corner is the Craft pill's).
+  When the selection is under that place and the other side is free, it
+  takes the other side. `height` is the tip's own height in px."
   [height]
-  (let [root   (.-documentElement js/document)
-        area   (some-> (.getElementById js/document "ds-viewport-overlay")
+  (let [area   (some-> (.getElementById js/document "ds-viewport-overlay")
                        (.getBoundingClientRect))
         pill   (some-> (.querySelector js/document "#ds-viewport-overlay [data-testid=\"ds-craft-toggle\"], #ds-craft-dock [data-testid=\"ds-craft-toggle\"]")
                        (.getBoundingClientRect))
@@ -92,7 +89,9 @@
         under  (:rect (qp/selection))
         free?  (fn [side]
                  (or (nil? under) (not (overlaps? (card side) under))))
-        prefer (if (and (.hasAttribute root "data-ds-craft-open") (some? area)) :left :right)
+        ;; E2 (design sync, 29 Nov 2026): notices have one place, the left
+        ;; of the canvas area; the right corner is Craft's alone.
+        prefer (if (some? area) :left :right)
         other  (if (= prefer :left) :right :left)
         side   (if (and (not (free? prefer)) (free? other)) other prefer)]
     {:side side
@@ -306,9 +305,10 @@
        [:p {:class (stl/css :text)}
         (tr "ds.mcp-tip.body")]
        [:div {:class (stl/css :actions)}
-        [:> sds/button* {:class (stl/css :global/ds-t-cta :cta)
-                         :size "sm"
-                         :on-click on-guide}
+        ;; E5: a text action; the filled accent is for Craft only.
+        [:button {:type "button"
+                  :class (stl/css :global/ds-t-cta :cta)
+                  :on-click on-guide}
          (tr "ds.mcp-tip.cta")]
         [:button {:type "button"
                   :class (stl/css :global/ds-t-never :later)

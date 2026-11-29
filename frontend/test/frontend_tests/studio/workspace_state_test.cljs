@@ -22,8 +22,9 @@
 
 (t/deftest rail-is-asked-for-while-craft-is-open
   ;; "1280–1599 px Layers jadi rail 48 px selama Craft terbuka" (research, 9 Nov).
-  (t/is (true? (state/rail? :medium true)))
-  (t/is (true? (state/rail? :narrow true)))
+  ;; E1 (29 Nov): Craft opens in the design panel's column, so no rail.
+  (t/is (false? (state/rail? :medium true)))
+  (t/is (false? (state/rail? :narrow true)))
   (t/is (false? (state/rail? :wide true)))
   (t/is (false? (state/rail? :medium false)))
   (t/is (false? (state/rail? :narrow nil)))

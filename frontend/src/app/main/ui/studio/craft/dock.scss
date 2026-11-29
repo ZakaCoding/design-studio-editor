@@ -38,6 +38,9 @@
 // In the workspace shell's `craft-dock` mount point: the shell gives the
 // place and the height, the dock its width.
 .dock-column {
+  // It opens from the window's edge, where its tab is.
+  @include ds.enter(12px 0);
+
   position: relative;
   flex: none;
   block-size: 100%;
@@ -168,7 +171,7 @@
 .pill {
   @include ds.control-reset;
   @include ds.focusable;
-  @include ds.motion((background-color));
+  @include ds.press(0.96);
 
   display: flex;
   align-items: center;
@@ -187,6 +190,7 @@
 
   &:hover {
     background-color: ds.token("accent-hover");
+    box-shadow: 0 10px 28px color-mix(in srgb, #{ds.token("craft-default")} 32%, transparent);
   }
 }
 
