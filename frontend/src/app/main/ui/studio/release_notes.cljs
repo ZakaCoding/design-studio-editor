@@ -25,7 +25,20 @@
 (def notes
   "Newest first. `:date` is the day it went live (WIB); the entry without
   a date is what comes next. Each `:items` holds 2–4 short lines."
-  [{:id "2026-11-21"
+  [{:id "2026-11-29"
+    :date "2026-11-29"
+    :title {:en "Craft is closer to your design"
+            :id "Craft lebih dekat dengan desain Anda"}
+    :items {:en ["Your home starts with Craft: describe what you need, or open a new file as before."
+                 "In the editor, Craft is a tab of the right panel. The canvas and your layers keep their room."
+                 "With nothing selected, the right panel shows shortcuts and what Craft can do."
+                 "Calmer labels, easier ruler numbers and buttons that respond when you press them."]
+            :id ["Beranda dimulai dengan Craft: tuliskan kebutuhan Anda, atau buka file baru seperti biasa."
+                 "Di editor, Craft menjadi tab di panel kanan. Kanvas dan layer Anda tidak menyempit."
+                 "Saat tidak ada yang dipilih, panel kanan menampilkan pintasan dan apa yang bisa dilakukan Craft."
+                 "Label lebih tenang, angka ruler lebih mudah dibaca, dan tombol yang merespons saat ditekan."]}}
+
+   {:id "2026-11-21"
     :date "2026-11-21"
     :title {:en "Smoother zoom"
             :id "Zoom lebih mulus"}
