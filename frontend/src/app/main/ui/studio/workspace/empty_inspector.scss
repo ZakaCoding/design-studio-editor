@@ -17,7 +17,9 @@
   display: flex;
   flex-direction: column;
   gap: ds.token("space-16");
-  padding: ds.token("space-12");
+  // The panel's own content already has its side inset; 6 px more lines the
+  // labels and the card up with the fields above.
+  padding: ds.token("space-12") 6px;
   border-block-start: 1px solid ds.token("border-default");
 }
 
