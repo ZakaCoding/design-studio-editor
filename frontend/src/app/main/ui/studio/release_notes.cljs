@@ -25,8 +25,8 @@
 (def notes
   "Newest first. `:date` is the day it went live (WIB); the entry without
   a date is what comes next. Each `:items` holds 2–4 short lines."
-  [{:id "2026-11-29"
-    :date "2026-11-29"
+  [{:id "2026-11-30"
+    :date "2026-11-30"
     :title {:en "Craft is closer to your design"
             :id "Craft lebih dekat dengan desain Anda"}
     :items {:en ["Your home starts with Craft: describe what you need, or open a new file as before."
