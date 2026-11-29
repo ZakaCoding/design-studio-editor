@@ -24,6 +24,7 @@
    [app.main.ui.studio.craft :as craft]
    [app.main.ui.studio.craft.state :as craft-state]
    [app.main.ui.studio.guard :refer [guard*]]
+   [app.main.ui.studio.shell-state :as ss]
    [app.main.ui.studio.workspace.glyphs :refer [glyph*]]
    [app.main.ui.studio.workspace.header :as header]
    [app.util.i18n :refer [tr]]
@@ -45,33 +46,41 @@
 (mf/defc dock-head*
   {::mf/private true}
   [{:keys [file-id page-id]}]
-  (let [on-tab (mf/use-fn
-                (fn [event]
-                  (go-panel! (keyword (.getAttribute (.-currentTarget event) "data-mode")))))]
+  (let [credits (get-in (ss/use-state) [:member :credits :left])
+        on-tab  (mf/use-fn
+                 (fn [event]
+                   (go-panel! (keyword (.getAttribute (.-currentTarget event) "data-mode")))))]
     [:header {:class (stl/css :head)
               :data-testid "ds-craft-head"}
      [:div {:class (stl/css :head-row)}
       [:> header/sharing* {:file-id file-id
                            :page-id page-id}]]
-     [:div {:class (stl/css :tabs)
-            :role "tablist"
-            :aria-label (tr "ds.craft.tabs.label")}
-      (for [[mode label] panel-tabs]
-        [:button {:key (name mode)
-                  :class (stl/css :tab)
-                  :type "button"
-                  :role "tab"
-                  :aria-selected false
-                  :data-mode (name mode)
-                  :data-testid (str "ds-craft-tab-" (name mode))
-                  :on-click on-tab}
-         (tr label)])
-      [:span {:class (stl/css :tab :tab-current)
-              :role "tab"
-              :aria-selected true
-              :data-testid "ds-craft-tab-craft"}
-       [:> glyph* {:id "craft" :size 14}]
-       (tr "ds.craft.tab")]]]))
+     [:div {:class (stl/css :tab-row)}
+      ;; E7: the credits the pill used to say, in the room the wider
+      ;; column leaves beside the tab row.
+      (when (number? credits)
+        [:span {:class (stl/css :credits)
+                :data-testid "ds-craft-head-credits"}
+         (tr "ds.craft.credits" credits)])
+      [:div {:class (stl/css :tabs)
+             :role "tablist"
+             :aria-label (tr "ds.craft.tabs.label")}
+       (for [[mode label] panel-tabs]
+         [:button {:key (name mode)
+                   :class (stl/css :tab)
+                   :type "button"
+                   :role "tab"
+                   :aria-selected false
+                   :data-mode (name mode)
+                   :data-testid (str "ds-craft-tab-" (name mode))
+                   :on-click on-tab}
+          (tr label)])
+       [:span {:class (stl/css :tab :tab-current)
+               :role "tab"
+               :aria-selected true
+               :data-testid "ds-craft-tab-craft"}
+        [:> glyph* {:id "craft" :size 14}]
+        (tr "ds.craft.tab")]]]]))
 
 (mf/defc craft-dock*
   [{:keys [file-id page-id]}]

@@ -252,7 +252,8 @@
           (sequence (keep (d/getf objects)) selected))
 
         options-tabs
-        (ds-craft-tab/use-tabs (generate-options-tabs))]
+        (ds-craft-tab/use-tabs (generate-options-tabs)
+                               (and (:can-edit permissions) (not render-context-lost?)))]
 
     (mf/use-effect
      (mf/deps dbg-state)

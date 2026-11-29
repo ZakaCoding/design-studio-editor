@@ -8147,6 +8147,9 @@ msgstr "Monthly mulai %s"
 msgid "ds.craft.tab"
 msgstr "Craft"
 
+msgid "ds.craft.credits"
+msgstr "%s kredit"
+
 msgid "ds.craft.tabs.label"
 msgstr "Panel desain dan Craft"
 
@@ -8203,9 +8206,6 @@ msgstr "Ekspor dan spesifikasi halaman ini"
 
 msgid "ds.inspector.craft.handoff-prompt"
 msgstr "Siapkan handoff developer untuk halaman ini: ekspor dan spesifikasi."
-
-msgid "ds.inspector.craft.open"
-msgstr "Buka Craft →"
 
 msgid "ds.inspector.craft.locked"
 msgstr "Craft mendesain dan meninjau bersamamu di canvas. Tersedia di Monthly dan Founder Lifetime."

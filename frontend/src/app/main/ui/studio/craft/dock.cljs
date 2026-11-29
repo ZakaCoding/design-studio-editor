@@ -120,6 +120,8 @@
   [{:keys [placement toggle head]}]
   (let [open?     (mf/deref state/open?)
         column?   (= placement "column")
+        busy?     (mf/deref state/busy?)
+        tab?      (mf/deref state/tab?)
         page      (mf/deref refs/workspace-page)
         layout    (mf/deref refs/workspace-layout)
         page-name (:name page)
@@ -269,6 +271,14 @@
           (.removeAttribute root "data-ds-craft-open")
           (.removeProperty (.-style root) "--ds-craft-shift"))))
 
+    ;; E7: Craft at work shows on the Craft tab (`chrome.scss`).
+    (mf/with-effect [busy?]
+      (let [root (.-documentElement js/document)]
+        (if busy?
+          (.setAttribute root "data-ds-craft-busy" "1")
+          (.removeAttribute root "data-ds-craft-busy"))
+        #(.removeAttribute root "data-ds-craft-busy")))
+
     [:*
      [:aside {:id dock-id
               :class (stl/css-case :dock true
@@ -315,7 +325,10 @@
              :data-ds-craft-mount "1"
              :data-open (if open? "true" "false")
              :data-ds-page-name page-name}]]
-     (when (and (not open?) (not= toggle "none"))
+     ;; E7: one way in per screen. While the design panel shows its Craft
+     ;; tab the pill stays away; it is for when there is no tab (a viewer's
+     ;; panel, a hidden panel, canvas focus through the shell).
+     (when (and (not open?) (not= toggle "none") (not (and tab? (pos? side))))
        [:div {:class (stl/css :floating)
               :style {"--ds-craft-dock-right" (str (+ (rules/inset :dock side) 4) "px")}}
         [:> craft-toggle* {:credits credits}]])]))

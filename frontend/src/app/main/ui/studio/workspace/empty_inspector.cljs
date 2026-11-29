@@ -57,7 +57,6 @@
                   (fn [event]
                     (craft-state/send-prompt!
                      (.getAttribute (.-currentTarget event) "data-prompt"))))
-        on-open  (mf/use-fn #(craft-state/open!))
         on-plans (mf/use-fn #(st/emit! (rt/nav :settings-subscription)))]
     [:div {:class (stl/css :empty)
            :data-testid "ds-empty-inspector"}
@@ -83,22 +82,18 @@
          [:> glyph* {:id "craft" :size 14}]
          (tr "ds.inspector.craft.title")]
         (if ^boolean craft?
-          [:*
-           [:ul {:class (stl/css :hints)}
-            (for [[title text prompt] hints]
-              [:li {:key title}
-               [:button {:class (stl/css :hint)
-                         :type "button"
-                         :data-prompt (tr prompt)
-                         :data-testid "ds-empty-inspector-hint"
-                         :on-click on-hint}
-                [:span {:class (stl/css :hint-title)} (tr title)]
-                [:span {:class (stl/css :hint-text)} (tr text)]]])]
-           [:button {:class (stl/css :craft-link)
-                     :type "button"
-                     :on-click on-open
-                     :data-testid "ds-empty-inspector-open"}
-            (tr "ds.inspector.craft.open")]]
+          ;; E7: the rows are the way in from here; the Craft tab above
+          ;; opens Craft without a sentence.
+          [:ul {:class (stl/css :hints)}
+           (for [[title text prompt] hints]
+             [:li {:key title}
+              [:button {:class (stl/css :hint)
+                        :type "button"
+                        :data-prompt (tr prompt)
+                        :data-testid "ds-empty-inspector-hint"
+                        :on-click on-hint}
+               [:span {:class (stl/css :hint-title)} (tr title)]
+               [:span {:class (stl/css :hint-text)} (tr text)]]])]
           [:*
            [:p {:class (stl/css :craft-text)} (tr "ds.inspector.craft.locked")]
            [:button {:class (stl/css :craft-link)

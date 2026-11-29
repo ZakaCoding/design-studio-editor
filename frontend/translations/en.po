@@ -11423,6 +11423,9 @@ msgstr "Monthly from %s"
 msgid "ds.craft.tab"
 msgstr "Craft"
 
+msgid "ds.craft.credits"
+msgstr "%s credits"
+
 msgid "ds.craft.tabs.label"
 msgstr "Design panel and Craft"
 
@@ -11479,9 +11482,6 @@ msgstr "Export and a spec for this page"
 
 msgid "ds.inspector.craft.handoff-prompt"
 msgstr "Prepare a developer handoff for this page: exports and a spec."
-
-msgid "ds.inspector.craft.open"
-msgstr "Open Craft →"
 
 msgid "ds.inspector.craft.locked"
 msgstr "Craft designs and reviews with you on the canvas. It comes with Monthly and Founder Lifetime."
