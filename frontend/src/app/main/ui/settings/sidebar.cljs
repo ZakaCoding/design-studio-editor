@@ -42,6 +42,10 @@
 (def ^:private go-settings-integrations
   #(st/emit! (rt/nav :settings-integrations)))
 
+;; Design Studio D1: Craft's settings are Studio's page, in the same Settings look.
+(def ^:private go-craft
+  #(set! (.-href js/location) "/studio/craft"))
+
 (def ^:private go-settings-notifications
   #(st/emit! (rt/nav :settings-notifications)))
 
@@ -143,6 +147,12 @@
                                :is-current integrations?
                                :on-click go-settings-integrations
                                :test-id "settings-integrations"}])
+
+       [:> ds-page/nav-row* {:label (tr "ds.settings.craft-side")
+                             :icon ds-icons/craft*
+                             :is-current false
+                             :on-click go-craft
+                             :test-id "ds-settings-nav-craft"}]
 
        [:hr {:class (stl/css :sidebar-separator)
              :data-ds-settings "nav-rule"}]

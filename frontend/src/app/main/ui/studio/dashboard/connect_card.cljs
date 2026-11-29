@@ -122,39 +122,45 @@
           [:span {:class (stl/css :choice-name)} (tr (:name copy))]
           [:span {:class (stl/css :choice-note)} (tr (:note copy))]]))]))
 
-(mf/defc status-bar*
-  "F1 · 03c: one line once an AI app is connected."
-  {::mf/private true}
-  [{:keys [assistant on-add]}]
-  (let [on-manage (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))
-        named?    (some? assistant)]
-    [:section {:class (stl/css :bar)
-               :aria-label (tr "ds.connect.label")
-               :data-testid "ds-connect-bar"
-               :data-ds-connect "connected"}
-     [:span {:class (stl/css :bar-dot) :aria-hidden true}]
-     [:p {:class (stl/css :bar-text)}
-      [:strong
-       (if named?
-         (tr "ds.connect.bar.app-connected" (:name assistant))
-         (tr "ds.connect.bar.connected"))]
-      [:span
-       (cond
-         (not named?)                   (tr "ds.connect.bar.auto")
-         (= :write (:access assistant)) (tr "ds.connect.bar.write")
-         :else                          (tr "ds.connect.bar.read"))]]
-     [:div {:class (stl/css :bar-actions)}
-      [:button {:class (stl/css :bar-manage)
+(defn- use-status
+  "Hook: Studio's AI access status (`connect/fetch-status`), nil until it
+  answered."
+  []
+  (let [status* (mf/use-state nil)]
+    (mf/with-effect []
+      (let [alive (volatile! true)]
+        (-> (connect/fetch-status)
+            (.then (fn [status]
+                     (when @alive
+                       (reset! status* status)))))
+        (fn [] (vreset! alive false))))
+    (deref status*)))
+
+(mf/defc ai-chip*
+  "D1 (design sync, owner 28 Nov 2026): once an AI app is connected, a
+  small chip in the home's top bar says so, instead of the full-width
+  status bar under the files (F1 · 03c). It opens Settings → AI access,
+  where apps are managed and added. Renders nothing in every other state;
+  the two-step card stays where it was."
+  []
+  (let [status    (use-status)
+        mode      (rules/card-mode {:enabled (contains? cf/flags :mcp)
+                                    :status status
+                                    :activated false
+                                    :adding false})
+        assistant (:assistant status)
+        on-click  (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))]
+    (when (= mode :connected)
+      [:button {:class (stl/css :chip)
                 :type "button"
-                :on-click on-manage
-                :data-testid "ds-connect-manage"}
-       (tr "ds.connect.bar.manage")]
-      [:button {:class (stl/css :bar-add)
-                :type "button"
-                :on-click on-add
-                :data-testid "ds-connect-add"}
-       [:> icons/plus* {:size "m"}]
-       (tr "ds.connect.bar.add")]]]))
+                :title (tr "ds.connect.bar.manage")
+                :on-click on-click
+                :data-testid "ds-ai-chip"}
+       [:span {:class (stl/css :chip-dot) :aria-hidden true}]
+       [:span {:class (stl/css :chip-text)}
+        (if (some? assistant)
+          (tr "ds.connect.chip.app" (:name assistant))
+          (tr "ds.connect.chip.on"))]])))
 
 (mf/defc connect-card*
   "Renders nothing until Studio says the account has AI access."
@@ -204,12 +210,6 @@
         on-manage
         (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))
 
-        on-add
-        (mf/use-fn
-         (fn [_]
-           (reset! app* nil)
-           (reset! adding* true)))
-
         on-close
         (mf/use-fn #(reset! adding* false))
 
@@ -255,8 +255,9 @@
       (= mode :hidden)
       nil
 
+      ;; D1: connected is the chip in the top bar (`ai-chip*`), not a bar here.
       (= mode :connected)
-      [:> status-bar* {:assistant (:assistant status) :on-add on-add}]
+      nil
 
       :else
       [:section {:class (stl/css :card)

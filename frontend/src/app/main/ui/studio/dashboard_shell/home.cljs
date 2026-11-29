@@ -18,11 +18,13 @@
    [app.main.data.common :as dcm]
    [app.main.data.dashboard :as dd]
    [app.main.data.event :as-alias ev]
+   [app.main.refs :as refs]
    [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.dashboard.grid :refer [line-grid*]]
    [app.main.ui.studio.dashboard-shell.page :as page]
    [app.main.ui.studio.dashboard-shell.rules :as rules]
+   [app.main.ui.studio.dashboard.connect-card :as connect-card]
    [app.util.dom :as dom]
    [app.util.functions :as f]
    [app.util.i18n :refer [tr]]
@@ -92,19 +94,21 @@
 
 (mf/defc new-file-button*
   "The black \"+ File baru\": a new file in `project-id` (the drafts on the
-  home page), opened in the workspace."
-  [{:keys [team-id project-id origin label test-id]}]
+  home page), opened in the workspace. `outline`: the outline pill instead,
+  where Craft leads (the home, D1)."
+  [{:keys [team-id project-id origin label test-id outline]}]
   (let [create   (use-create-file team-id project-id)
         on-click (mf/use-fn
                   (mf/deps create origin)
                   (fn [event]
                     (dom/stop-propagation event)
-                    (create (d/nilv origin "studio:shell-new-file"))))]
-    [:> page/black-button* {:plus true
-                            :class (stl/css :new-file)
-                            :on-click on-click
-                            :disabled (nil? project-id)
-                            :data-testid (d/nilv test-id "project-new-file")}
+                    (create (d/nilv origin "studio:shell-new-file"))))
+        button   (if ^boolean outline page/outline-button* page/black-button*)]
+    [:> button {:plus true
+                :class (stl/css :new-file)
+                :on-click on-click
+                :disabled (nil? project-id)
+                :data-testid (d/nilv test-id "project-new-file")}
      (d/nilv label (tr "ds.shell.new-file"))]))
 
 (mf/defc top-actions*
@@ -112,14 +116,22 @@
   once by the dashboard for the pages that have them, so the search box
   keeps the focus while typing moves from one page to the search page."
   [{:keys [section team default-project search-term]}]
-  (let [can-edit (dm/get-in team [:permissions :can-edit])]
+  (let [can-edit (dm/get-in team [:permissions :can-edit])
+        route    (mf/deref refs/route)
+        ;; D1 (design sync, owner 28 Nov 2026): on the home Craft leads, so
+        ;; \"+ New file\" is the outline pill and the AI status is a chip here.
+        home?    (and (= section :dashboard-recent)
+                      (= :home (rules/view (dm/get-in route [:params :query]))))]
     (when (rules/top-actions? section)
       [:div {:class (stl/css :top-actions)
              :data-ds-dash "top-actions"}
+       (when home?
+         [:> connect-card/ai-chip*])
        [:> search* {:search-term search-term}]
        (when ^boolean can-edit
          [:> new-file-button* {:team-id (:id team)
-                               :project-id (:id default-project)}])])))
+                               :project-id (:id default-project)
+                               :outline home?}])])))
 
 ;; --- Home page
 

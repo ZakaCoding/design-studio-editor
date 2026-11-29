@@ -65,6 +65,13 @@
    [:path {:d "M6.5 8h11v3.5a5.5 5.5 0 0 1-11 0z"}]
    [:path {:d "M12 17v3.5"}]])
 
+(mf/defc craft*
+  "Craft: the sparkle of Studio's Settings sidebar (D1)."
+  [{:keys [size class]}]
+  [:> icon* {:size size :class class}
+   [:path {:d "M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1-5.1-1.9 5.1-1.9z"}]
+   [:path {:d "M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"}]])
+
 (mf/defc notes*
   "Release notes."
   [{:keys [size class]}]

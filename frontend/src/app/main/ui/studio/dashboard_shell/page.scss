@@ -118,6 +118,19 @@
   font-weight: ds.token("weight-regular");
 }
 
+// D1: the secondary pill when Craft leads the page.
+.outline-button {
+  @include pill;
+
+  border: 1px solid ds.token("border-strong");
+  background: ds.token("bg-panel");
+  color: ds.token("text-primary");
+
+  &:hover:not(:disabled) {
+    background: ds.token("bg-subtle");
+  }
+}
+
 .soft-button {
   @include pill;
 

@@ -11396,6 +11396,30 @@ msgstr "Layers"
 msgid "ds.settings.ai-access-side"
 msgstr "AI access"
 
+msgid "ds.settings.craft-side"
+msgstr "Craft"
+
+msgid "ds.connect.chip.on"
+msgstr "AI on"
+
+msgid "ds.connect.chip.app"
+msgstr "AI on · %s"
+
+msgid "ds.upsell.tag"
+msgstr "Craft · Monthly and Founder Lifetime"
+
+msgid "ds.upsell.title"
+msgstr "Design from one sentence"
+
+msgid "ds.upsell.text"
+msgstr "Craft plans with you and builds it on your canvas. Your editor, MCP and 1 GB of storage stay free."
+
+msgid "ds.upsell.plans"
+msgstr "See plans →"
+
+msgid "ds.upsell.price"
+msgstr "Monthly from %s"
+
 msgid "ds.settings.options-side"
 msgstr "Language and theme"
 
