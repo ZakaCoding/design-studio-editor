@@ -8136,7 +8136,7 @@ msgid "ds.upsell.title"
 msgstr "Desain dari satu kalimat"
 
 msgid "ds.upsell.text"
-msgstr "Craft merencanakan bersamamu lalu membangunnya di canvas. Editor, MCP, dan penyimpanan 1 GB tetap gratis."
+msgstr "Craft merencanakan bersamamu lalu membangunnya di canvas. Editor, MCP, dan penyimpanan 1 GB tetap gratis."
 
 msgid "ds.upsell.plans"
 msgstr "Lihat paket →"

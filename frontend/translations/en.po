@@ -11412,7 +11412,7 @@ msgid "ds.upsell.title"
 msgstr "Design from one sentence"
 
 msgid "ds.upsell.text"
-msgstr "Craft plans with you and builds it on your canvas. Your editor, MCP and 1 GB of storage stay free."
+msgstr "Craft plans with you and builds it on your canvas. Your editor, MCP and 1 GB of storage stay free."
 
 msgid "ds.upsell.plans"
 msgstr "See plans →"
