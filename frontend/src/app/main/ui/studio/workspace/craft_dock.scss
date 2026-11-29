@@ -30,7 +30,7 @@
 }
 
 // E7: the tab row sits where the design panel has it (that panel is 318 px
-// wide: a 294 px track at the column's right edge, sized by its words), so
+// wide: a 290 px track at the column's right edge, sized by its words), so
 // a tab does not move under the pointer when Craft opens. The wider
 // column's room on the left says the credits that are left.
 .tab-row {
@@ -39,7 +39,7 @@
   align-items: center;
   justify-content: space-between;
   gap: ds.token("space-8");
-  padding: 9px ds.token("space-12") ds.token("space-8");
+  padding: 13px ds.token("space-12") ds.token("space-8");
 }
 
 .credits {
@@ -68,7 +68,7 @@
   grid-auto-columns: auto;
   flex: none;
   box-sizing: border-box;
-  inline-size: min(100%, 294px);
+  inline-size: min(100%, 290px);
   margin-inline-start: auto;
   padding: 2px;
   border-radius: ds.token("radius-md");
