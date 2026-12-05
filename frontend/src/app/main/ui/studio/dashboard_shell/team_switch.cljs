@@ -144,4 +144,3 @@
                                                   :class (stl/css :menu :menu-actions)
                                                   :team team
                                                   :profile profile}]])])]))
-                                                  
