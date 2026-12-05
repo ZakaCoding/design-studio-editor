@@ -33,7 +33,7 @@
    [app.main.ui.context :as ctx]
    [app.main.ui.studio.ds :as sds]
    [app.main.ui.studio.workspace.glyphs :refer [glyph*]]
-   [app.main.ui.workspace.right-header :refer [zoom-widget-workspace]]
+   [app.main.ui.workspace.right-header :refer [zoom-widget-workspace*]]
    [app.util.dom :as dom]
    [app.util.i18n :refer [tr]]
    [rumext.v2 :as mf]))
@@ -247,12 +247,12 @@
             :role "separator"}]
 
      [:div {:class (stl/css :zoom)}
-      [:& zoom-widget-workspace {:zoom zoom
-                                 :on-increase on-increase
-                                 :on-decrease on-decrease
-                                 :on-zoom-reset on-zoom-reset
-                                 :on-zoom-fit on-zoom-fit
-                                 :on-zoom-selected on-zoom-selected}]
+      [:> zoom-widget-workspace* {:zoom zoom
+                                  :on-increase on-increase
+                                  :on-decrease on-decrease
+                                  :on-zoom-reset on-zoom-reset
+                                  :on-zoom-fit on-zoom-fit
+                                  :on-zoom-selected on-zoom-selected}]
       [:> glyph* {:id "chevron"
                   :size 12
                   :class (stl/css :zoom-chevron)}]]
