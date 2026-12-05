@@ -40,7 +40,8 @@
 
 (defn- current-path
   []
-  (str (.-pathname js/location) (.-hash js/location)))
+  ;; The route is in the hash up to Penpot 2.18 and in the query from 2.19.
+  (str (.-pathname js/location) (.-search js/location) (.-hash js/location)))
 
 (mf/defc details*
   "The error details of a server error: status, time, page (and what the
