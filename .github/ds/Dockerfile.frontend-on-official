@@ -18,7 +18,7 @@
 # entrypoint, command), read from penpotapp/frontend:2.18.7 on 2026-11-15.
 # Re-check that config on every rebase.
 
-ARG OFFICIAL_IMAGE=penpotapp/frontend:2.18.7@sha256:65109ceb13f28fc0d040c404d5e006689c491b899a4229d084a84b73edc266c7
+ARG OFFICIAL_IMAGE=penpotapp/frontend:2.19.5@sha256:5b7ad570f137162b0c4cae300e42a376c15e05cb6ec89404f67e43a0996d0107
 FROM ${OFFICIAL_IMAGE} AS assembled
 
 USER root

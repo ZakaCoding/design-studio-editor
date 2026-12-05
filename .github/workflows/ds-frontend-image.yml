@@ -35,19 +35,19 @@ defaults:
 
 env:
   IMAGE_REPO: zakacoding/design-studio-editor
-  # penpotapp/devenv:latest as published on Docker Hub when 2.18.7 was tagged
-  # (index digest, image pushed 2026-10-17). Upstream's release builds run
+  # penpotapp/devenv:latest as published on Docker Hub on 2026-12-02 (index
+  # digest; the one from the day 2.19.5 was tagged, 2026-11-24, has no tag left). Upstream's release builds run
   # `manage.sh` with :latest; pinning the digest keeps our rebuilds repeatable.
   # Re-check it on every rebase onto a new upstream tag.
-  DEVENV_IMAGE: penpotapp/devenv@sha256:f1f3571504f344c60d683de12e9f606e8576d557e6a4f574fb5db3a6f452f430
+  DEVENV_IMAGE: penpotapp/devenv@sha256:58e61934ca16e823da405747e326ad5e828e44519a3e51ff56d414a37332ba52
   # manage.sh runs penpotapp/devenv:$DEVENV_TAG; we tag the pinned digest so.
   DEVENV_TAG: ds-pinned
   # The image is built on top of the official frontend image of DS_BASE_TAG
   # (.github/ds/Dockerfile.frontend-on-official), because upstream's
   # Dockerfile.frontend starts FROM dhi.io, which refuses anonymous pulls.
-  # Index digest read with `docker buildx imagetools inspect` on 2026-11-09.
+  # Index digest read with `docker buildx imagetools inspect` on 2026-12-06.
   # Re-pin on every rebase; the build step checks the tag matches DS_BASE_TAG.
-  OFFICIAL_FRONTEND: penpotapp/frontend:2.18.7@sha256:65109ceb13f28fc0d040c404d5e006689c491b899a4229d084a84b73edc266c7
+  OFFICIAL_FRONTEND: penpotapp/frontend:2.19.5@sha256:5b7ad570f137162b0c4cae300e42a376c15e05cb6ec89404f67e43a0996d0107
 
 jobs:
   seams:
