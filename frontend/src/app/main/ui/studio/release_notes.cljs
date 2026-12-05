@@ -25,7 +25,18 @@
 (def notes
   "Newest first. `:date` is the day it went live (WIB); the entry without
   a date is what comes next. Each `:items` holds 2–4 short lines."
-  [{:id "2026-11-30"
+  [{:id "2026-12-06"
+    :date "2026-12-06"
+    :title {:en "Tidier panels"
+            :id "Panel lebih rapi"}
+    :items {:en ["Everything in the left and right panels now lines up on one edge, and nothing is cut off at the end of a panel."
+                 "With WebGL rendering, the rulers have the colour of your canvas instead of black."
+                 "Tabs, menus and buttons move a little when they change, so you can see what happened."]
+            :id ["Semua isi panel kiri dan kanan kini sejajar di satu tepi, dan tidak ada yang terpotong di ujung panel."
+                 "Dengan rendering WebGL, ruler sewarna dengan kanvas Anda, tidak lagi hitam."
+                 "Tab, menu, dan tombol bergerak sedikit saat berubah, sehingga terlihat apa yang terjadi."]}}
+
+   {:id "2026-11-30"
     :date "2026-11-30"
     :title {:en "Craft is closer to your design"
             :id "Craft lebih dekat dengan desain Anda"}
