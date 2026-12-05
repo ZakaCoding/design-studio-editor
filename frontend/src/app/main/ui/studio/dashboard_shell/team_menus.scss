@@ -1,0 +1,122 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) KALEIDOS INC Sucursal en España SL
+// Copyright (c) ZakaCoding
+
+// The rules of the two team menus of Penpot 2.18.7's dashboard sidebar
+// (see team_menus.cljs), as they were in dashboard/sidebar.scss.
+
+@use "ds/typography.scss" as t;
+@use "ds/colors.scss" as *;
+@use "ds/spacing.scss" as *;
+@use "ds/_borders.scss" as *;
+@use "ds/_sizes.scss" as *;
+@use "ds/_utils.scss" as *;
+@use "common/refactor/common-dashboard";
+@use "common/refactor/common-refactor.scss" as deprecated;
+
+.team-text {
+  @include deprecated.text-ellipsis;
+  @include t.use-typography("title-small");
+
+  width: auto;
+  text-align: left;
+  color: var(--menu-foreground-color-hover);
+}
+
+.team-text-with-icon {
+  display: flex;
+  gap: var(--sp-s);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+// This icon still use the old svg
+.penpot-icon {
+  @include deprecated.flex-center;
+
+  svg {
+    fill: var(--icon-foreground);
+    width: var(--sp-xxl);
+    height: var(--sp-xxl);
+  }
+}
+
+.team-picture {
+  @include deprecated.flex-center;
+
+  border-radius: 50%;
+  height: var(--sp-xxl);
+  width: var(--sp-xxl);
+}
+
+.team-dropdown-item {
+  @extend %menu-item-base;
+
+  display: grid;
+  grid-template-columns: var(--sp-xxl) 1fr auto;
+  gap: var(--sp-s);
+  height: $sz-40;
+  padding-inline-start: var(--sp-m);
+}
+
+.action {
+  --sidebar-action-icon-color: var(--icon-foreground);
+  --sidebar-icon-backgroun-color: var(--color-background-secondary);
+
+  &:hover {
+    --sidebar-action-icon-color: var(--color-background-secondary);
+    --sidebar-icon-backgroun-color: var(--color-accent-primary);
+  }
+}
+
+.icon-wrapper {
+  @include deprecated.flex-center;
+
+  width: var(--sp-xxl);
+  height: var(--sp-xxl);
+  border-radius: 50%;
+  background-color: var(--sidebar-icon-backgroun-color);
+}
+
+.add-icon {
+  @extend %button-icon;
+
+  width: var(--sp-xxl);
+  height: var(--sp-xxl);
+  stroke: var(--sidebar-action-icon-color);
+}
+
+.team-separator {
+  border-top: $b-1 solid var(--color-background-quaternary);
+  margin: 0;
+}
+
+.organization-section-label {
+  @include t.use-typography("headline-small");
+
+  color: var(--color-foreground-secondary);
+  list-style: none;
+  padding: var(--sp-m) $sz-6 $sz-6 var(--sp-m);
+  text-transform: uppercase;
+}
+
+.tick-icon {
+  @extend %button-icon-small;
+
+  stroke: var(--icon-foreground);
+}
+
+.team-options-item {
+  @extend %menu-item-base;
+
+  height: $sz-40;
+}
+
+.team-option-separator {
+  height: deprecated.$s-1;
+  margin: 0;
+  border-top: $b-1 solid var(--dropdown-separator-color);
+}

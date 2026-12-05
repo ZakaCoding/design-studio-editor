@@ -335,17 +335,17 @@ $settings-sidebar: 264px;
     background: ds.token("color-fun-orange");
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__penpot-icon")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__penpot-icon")} {
     display: none;
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__team-picture")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-picture")} {
     inline-size: 20px;
     block-size: 20px;
     border-radius: 6px;
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__team-text")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-text")} {
     @include ds.type("panel-title");
 
     line-height: 1.2;

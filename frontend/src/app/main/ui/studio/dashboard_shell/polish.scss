@@ -128,7 +128,7 @@ $text-tags: "h1, h2, h3, h4, p, span, a, li, label, button, input, select, texta
 
 // The team menu's "TEAMS" label is upstream's: the mono caps of the
 // other labels of the menu and the sidebar.
-#{$scope} [data-testid="ds-team-menu"] #{ws.on("main_ui_dashboard_sidebar__organization-section-label")} {
+#{$scope} [data-testid="ds-team-menu"] #{ws.on("main_ui_studio_dashboard_shell_team_menus__organization-section-label")} {
   font-family: ds.token("font-mono");
   letter-spacing: 0.06em;
 }
