@@ -1,0 +1,462 @@
+// This Source Code Form is subject to the terms of the Mozilla Public
+// License, v. 2.0. If a copy of the MPL was not distributed with this
+// file, You can obtain one at http://mozilla.org/MPL/2.0/.
+//
+// Copyright (c) ZakaCoding
+
+// Design Studio editor, tidy pass (P5, 5 Dec 2026). Owner: "masih banyak
+// yang belum rapi ... margin padding, ada teks kepotong ... terasa premium,
+// ada motion dan animasi yang fungsional".
+//
+// One grid for both panels. A panel is 316 px inside its border; every
+// block in it (tab strip, button, field, row highlight, card) starts 16 px
+// from the left edge and ends 16 px from the right edge, so blocks are
+// 284 px wide (the width upstream's inspector grid is built for). Where
+// the content scrolls, the 10 px the browser keeps for the scrollbar is
+// part of the right 16 px, not added to it: that addition is what made
+// the right side wider than the left one.
+//
+// Same rules as the other polish sheets: upstream stylesheets and markup
+// stay untouched; every rule lives under `body.ds-chrome` and names
+// upstream elements by their CSS-module class token (a class selector as
+// the rightmost part, never a bare attribute or `*`: see `ws.on`).
+//
+// 1. The grid: headers, tab strips, scrolling content.
+// 2. Left panel: pages, layers, assets, tokens.
+// 3. Right panel: the design tab's height, section buttons.
+// 4. Text that was cut.
+// 5. Motion: what moves tells what changed, 120-180 ms, and nothing moves
+//    for people who asked for reduced motion.
+
+@use "studio/ds" as ds;
+@use "studio/workspace" as ws;
+
+$scope: ":global(body.ds-chrome)";
+
+// The id twice: one step above the earlier polish sheets, whatever the
+// order the build puts the sheets in.
+$left: '[id="left-sidebar-aside"][id]';
+$right: '[id="right-sidebar-aside"][id]';
+$panels: ':is([id="left-sidebar-aside"], [id="right-sidebar-aside"])[id]';
+$gutter: ds.token("space-16");
+
+// What the browser keeps for a thin scrollbar (`scrollbar-gutter: stable`).
+$scrollbar: 10px;
+$gutter-scroll-end: calc(#{$gutter} - #{$scrollbar});
+
+// --- 1. The grid
+
+#{$scope} #{$panels} {
+  #{ws.on("main_ui_ds_layout_tab_switcher__padding-wrapper")} {
+    padding-inline: $gutter;
+  }
+}
+
+#{$scope} #{$left} #{ws.on("main_ui_studio_workspace_header__left-header")} {
+  // The collapse glyph (18 px in a 28 px button) ends on the grid's edge.
+  padding-inline: $gutter calc(#{$gutter} - 5px);
+}
+
+#{$scope} #{$right} #{ws.on("main_ui_studio_workspace_header__right-header")} {
+  padding-inline: $gutter;
+}
+
+// --- 2. Left panel
+
+#{$scope} #{$left} {
+  // Pages. The list scrolls: its rows fill the grid.
+  #{ws.on("main_ui_workspace_sidebar_sitemap__sitemap-content")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-inline: $gutter $gutter-scroll-end;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_sitemap__page-item")} {
+    padding-inline: 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_sitemap__page-item-body")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+
+  // The "+" and search glyphs (16 px in a 32 px button) end on the edge.
+  #{ws.on("main_ui_workspace_sidebar_sitemap__sitemap-title")} {
+    padding-inline: $gutter calc(#{$gutter} - 8px);
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_layers__tool-window-bar")} {
+    margin-inline: $gutter calc(#{$gutter} - 8px);
+  }
+
+  #{ws.on("main_ui_workspace_sidebar__layers-tab-resize-handle")} {
+    margin-inline: $gutter;
+  }
+
+  // Layers.
+  #{ws.on("main_ui_workspace_sidebar_layers__tool-window-content")} {
+    box-sizing: border-box;
+    padding-inline: $gutter $gutter-scroll-end;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_layers__element-list")} {
+    inline-size: 100%;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_layer_item__layer-row")} {
+    inline-size: 100%;
+    margin-inline: 0;
+  }
+
+  // Assets: the button, the search row and the lists on the grid, with
+  // air between them (they touched).
+  #{ws.on("main_ui_workspace_sidebar_assets__assets-bar")} {
+    padding-block-start: ds.token("space-12");
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_assets__assets-header")} {
+    display: flex;
+    flex-direction: column;
+    gap: ds.token("space-8");
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 0 $gutter-scroll-end ds.token("space-16") $gutter;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_assets__add-library-button")} {
+    flex: none;
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_assets__search-wrapper")} {
+    gap: ds.token("space-4");
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_assets_file_library__tool-window")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 0 $gutter-scroll-end ds.token("space-16") $gutter;
+  }
+
+  // Tokens: "Themes", "Sets" and "Tokens" are the panel's section labels,
+  // as "Pages" and "Layers" (they were three different styles on three
+  // different left edges).
+  #{ws.on("main_ui_workspace_tokens_themes__themes-wrapper")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: ds.token("space-8") $gutter-scroll-end 0 $gutter;
+  }
+
+  #{ws.on("main_ui_workspace_tokens_themes__themes-header")},
+  #{ws.on("main_ui_workspace_tokens_management__sets-header")} {
+    padding: 0;
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    font-weight: ds.token("weight-semibold");
+    line-height: 32px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("main_ui_workspace_tokens_themes__themes-header")} {
+    block-size: 32px;
+  }
+
+  #{ws.on("main_ui_workspace_tokens_themes__empty-theme-wrapper")} {
+    padding: ds.token("space-4") 0 ds.token("space-12");
+  }
+
+  #{ws.on("main_ui_workspace_tokens_sidebar__sidebar-header")} {
+    margin-inline: $gutter calc(#{$gutter-scroll-end} - 8px);
+    padding-block-start: ds.token("space-4");
+  }
+
+  #{ws.on("main_ui_workspace_tokens_sets_lists__empty-sets-wrapper")} {
+    padding: ds.token("space-4") $gutter-scroll-end ds.token("space-12") $gutter;
+  }
+
+  #{ws.on("main_ui_workspace_tokens_sidebar__tokens-section-wrapper")} {
+    box-sizing: border-box;
+    padding-inline: $gutter calc(#{$gutter-scroll-end} - 8px);
+  }
+
+  #{ws.on("main_ui_workspace_tokens_management__sets-header-container")} {
+    padding: 0;
+  }
+
+  // A token group row: its icon starts on the grid.
+  #{ws.on("main_ui_workspace_tokens_management_group__token-section-wrapper")}
+    #{ws.on("main_ui_ds_layers_layer_button__layer-button")} {
+    padding-inline-start: 0;
+  }
+}
+
+// --- 3. Right panel
+
+#{$scope} #{$right} {
+  // The tabs and their panel fill the space under the header: the panel
+  // was 5 px taller than its box, so its last 5 px were cut and the whole
+  // tab strip slid up when a field near the end took the focus.
+  #{ws.on("main_ui_workspace_sidebar_options__options-tab-switcher")} {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_options__options-tab-switcher")}
+    > #{ws.on("main_ui_ds_layout_tab_switcher__padding-wrapper")} {
+    flex: none;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_options__options-tab-switcher")}
+    > #{ws.on("main_ui_ds_layout_tab_switcher__tab-panel")} {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    block-size: auto;
+    overflow: hidden;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_options__element-options")} {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  // Design and Prototype scroll as a whole: the scrollbar's 10 px are part
+  // of the right 16 px.
+  #{ws.on("main_ui_workspace_sidebar_options__design-options")},
+  #{ws.on("main_ui_workspace_sidebar_options__interaction-options")} {
+    padding-inline: $gutter $gutter-scroll-end;
+    padding-block-end: ds.token("space-16");
+  }
+
+  // Prototype: its sections were 12 px further in than Design's and their
+  // "+" ran 12 px past the edge.
+  #{ws.on("main_ui_workspace_sidebar_options_menus_interactions__wrapper")} {
+    padding-inline: 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_options_menus_interactions__section")},
+  #{ws.on("main_ui_workspace_sidebar_options_menus_interactions__title")},
+  #{ws.on("main_ui_workspace_sidebar_options_menus_interactions__content")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+  }
+
+  // "More colors" and "Export 1 element" were 4 px wider than the fields
+  // above them.
+  #{ws.on("main_ui_workspace_sidebar_options_menus_color_selection__more-colors-btn")},
+  #{ws.on("main_ui_workspace_sidebar_options_menus_exports__export-btn")} {
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 284px;
+    margin-inline: 0;
+  }
+}
+
+// Inspect: its bands run edge to edge; what is inside them starts and ends
+// on the grid (it was 12 px), the list scrolls inside the panel (its last
+// rows and the export button were cut off under the panel's edge) and the
+// band titles are sentence case as every other label.
+#{$scope} #{$right} {
+  #{ws.on("main_ui_workspace_sidebar_options__inspect-options")} {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+
+  #{ws.on("main_ui_inspect_right_sidebar__settings-bar-right")},
+  #{ws.on("main_ui_inspect_right_sidebar__tool-windows")},
+  #{ws.on("main_ui_inspect_right_sidebar__inspect-content")} {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    block-size: auto;
+    min-block-size: 0;
+  }
+
+  #{ws.on("main_ui_inspect_right_sidebar__inspect-tab")} {
+    flex: 1 1 auto;
+    block-size: auto;
+    min-block-size: 0;
+    padding-block-end: ds.token("space-16");
+  }
+
+  #{ws.on("main_ui_inspect_right_sidebar__shape-info")} {
+    flex: none;
+    padding-inline: $gutter;
+  }
+
+  #{ws.on("main_ui_inspect_right_sidebar__inspect-tab-switcher")} {
+    flex: none;
+    padding-inline: $gutter;
+  }
+
+  #{ws.on("main_ui_inspect_styles_style_box__style-box")},
+  #{ws.on("main_ui_inspect_styles__exports-wrapper")} {
+    padding-inline: $gutter;
+  }
+
+  #{ws.on("main_ui_inspect_styles_style_box__panel-title")} {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: ds.token("weight-semibold");
+  }
+}
+
+// "View only" (left panel, while inspecting) ends on the grid.
+#{$scope}
+  #{$left}
+  #{ws.on("main_ui_workspace_sidebar_sitemap__sitemap-title")}
+  #{ws.on("main_ui_notifications_badge__badge-notification")} {
+  margin-inline-end: ds.token("space-8");
+}
+
+// Keyboard shortcuts (left panel): on the grid, its group names as the
+// panel's labels (they were 10 px capitals).
+#{$scope} #{$left} {
+  #{ws.on("main_ui_workspace_sidebar_shortcuts__shortcuts-title")} {
+    margin-inline: ds.token("space-8");
+    padding-inline: ds.token("space-8") 0;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_shortcuts__search-field")} {
+    margin-inline: $gutter;
+  }
+
+  #{ws.on("main_ui_workspace_sidebar_shortcuts__shortcuts-list")} {
+    padding-inline: $gutter;
+  }
+
+  #{ws.on("main_ui_studio_workspace_components__craft-section-title")},
+  #{ws.on("main_ui_shortcuts__section-title")},
+  #{ws.on("main_ui_shortcuts__section-name")} {
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    font-weight: ds.token("weight-semibold");
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+// --- 4. Text that was cut
+
+#{$scope} #{$panels} {
+  // A tab's label is never cut: the tabs share the strip by their text.
+  #{ws.on("main_ui_ds_layout_tab_switcher__tab-text")} {
+    overflow: visible;
+  }
+}
+
+// --- 5. Motion
+
+@media (prefers-reduced-motion: no-preference) {
+  #{$scope} #{$panels} {
+    // Tabs: the chip and its label change together, not in one frame.
+    #{ws.on("main_ui_ds_layout_tab_switcher__tab")} {
+      transition:
+        background-color ds.token("motion-base") ds.token("ease-out"),
+        box-shadow ds.token("motion-base") ds.token("ease-out"),
+        color ds.token("motion-fast") ds.token("ease-out");
+    }
+
+    // The content of a tab settles in, so a switch reads as a change of
+    // place and not as a flash.
+    #{ws.on("main_ui_ds_layout_tab_switcher__tab-panel")} {
+      animation: ds-tidy-panel-in ds.token("motion-base") ds.token("ease-out");
+    }
+
+    // Rows answer the pointer softly.
+    #{ws.on(
+        "main_ui_workspace_sidebar_layer_item__layer-row",
+        "main_ui_workspace_sidebar_sitemap__page-item-body",
+        "main_ui_ds_layers_layer_button__layer-button",
+        "main_ui_components_title_bar__title-bar"
+      )} {
+      transition:
+        background-color ds.token("motion-fast") ds.token("ease-out"),
+        color ds.token("motion-fast") ds.token("ease-out");
+    }
+
+    // Buttons give way under the pointer.
+    #{ws.on(
+        "main_ui_ds_buttons_icon_button__icon-button",
+        "main_ui_workspace_sidebar_assets__add-library-button",
+        "main_ui_studio_workspace_header__share",
+        "main_ui_studio_workspace_header__icon-action"
+      )} {
+      transition:
+        background-color ds.token("motion-fast") ds.token("ease-out"),
+        color ds.token("motion-fast") ds.token("ease-out"),
+        scale ds.token("motion-fast") ds.token("ease-out");
+
+      &:active:not(:disabled) {
+        scale: 0.94;
+      }
+    }
+
+    // Fields: the focus ring grows in.
+    #{ws.on(
+        "main_ui_ds_controls_utilities_input_field__input-wrapper",
+        "main_ui_components_select__custom-select",
+        "main_ui_components_search_bar__search-box"
+      )} {
+      transition:
+        background-color ds.token("motion-fast") ds.token("ease-out"),
+        border-color ds.token("motion-fast") ds.token("ease-out"),
+        outline-color ds.token("motion-fast") ds.token("ease-out"),
+        box-shadow ds.token("motion-fast") ds.token("ease-out");
+    }
+
+    // A section that opens: its rows come in under the title.
+    #{ws.on(
+        "main_ui_workspace_sidebar_assets_common__asset-section",
+        "main_ui_workspace_sidebar_assets_file_library__library-content"
+      )} {
+      animation: ds-tidy-rows-in ds.token("motion-base") ds.token("ease-out");
+    }
+  }
+
+  // Menus and dropdowns open from where they hang.
+  #{$scope}
+    #{ws.on(
+      "main_ui_components_dropdown_menu__dropdown-menu",
+      "main_ui_ds_controls_shared_options_dropdown__option-list",
+      "main_ui_components_select__custom-select-dropdown",
+      "main_ui_workspace_context_menu__workspace-context-menu"
+    )} {
+    transform-origin: top center;
+    animation: ds-tidy-menu-in ds.token("motion-fast") ds.token("ease-out");
+  }
+}
+
+@keyframes ds-tidy-panel-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
+@keyframes ds-tidy-rows-in {
+  from {
+    opacity: 0;
+    translate: 0 -3px;
+  }
+}
+
+@keyframes ds-tidy-menu-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+    translate: 0 -4px;
+  }
+}

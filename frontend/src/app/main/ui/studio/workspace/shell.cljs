@@ -37,6 +37,7 @@
    [app.main.ui.studio.workspace.glyphs :refer [glyph*]]
    [app.main.ui.studio.workspace.header :as header]
    [app.main.ui.studio.workspace.quick-prompt :refer [quick-prompt*]]
+   [app.main.ui.studio.workspace.ruler :as ds-ruler]
    [app.main.ui.studio.workspace.state :as state]
    [app.main.ui.studio.workspace.toolbar :refer [toolbar*]]
    [app.util.i18n :refer [tr]]
@@ -164,7 +165,9 @@
     ;; The gaps around the floating panels show the colour of the page's
     ;; canvas, so the panels float over one surface.
     (mf/with-effect [canvas-color]
-      (.setProperty (.-style (body-node)) "--ds-canvas-color" canvas-color))
+      (.setProperty (.-style (body-node)) "--ds-canvas-color" canvas-color)
+      ;; The WebGL rulers are drawn in this colour (studio.workspace.ruler).
+      (ds-ruler/canvas-color-changed!))
 
     ;; A panel the person reopened is theirs again.
     (mf/with-effect [collapsed?]

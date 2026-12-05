@@ -13,6 +13,7 @@
    [app.common.files.helpers :as cfh]
    [app.common.geom.shapes :as gsh]
    [app.main.data.helpers :as dsh]
+   [app.main.ui.studio.workspace.ruler :as ds-ruler]
    [app.util.color :as uc]
    [app.util.dom :as dom]))
 
@@ -61,7 +62,7 @@
                              (not-empty))]
     (display-state* layout selected-shapes base-objects)))
 
-(defn theme-colors
+(defn- upstream-theme-colors
   []
   (let [resolve (fn [k]
                   (some-> (dom/get-css-variable (get color-css-vars k) js/document.body)
@@ -72,3 +73,9 @@
         accent (resolve :accent)]
     (when (and bg border label accent)
       {:bg bg :border border :label label :accent accent})))
+
+(defn theme-colors
+  "Design Studio: our chrome's ruler colours first (studio.workspace.ruler)."
+  []
+  (or (ds-ruler/theme-colors)
+      (upstream-theme-colors)))

@@ -27,6 +27,7 @@
    [app.main.ui.flex-controls :as mfc]
    [app.main.ui.hooks :as ui-hooks]
    [app.main.ui.measurements :as msr]
+   [app.main.ui.studio.workspace.ruler :as ds-ruler]
    [app.main.ui.workspace.shapes.path.editor :refer [path-editor*]]
    [app.main.ui.workspace.shapes.text.editor :as editor-v1]
    [app.main.ui.workspace.shapes.text.text-edition-outline :refer [text-edition-outline*]]
@@ -574,6 +575,17 @@
          (fn []
            (wasm.api/push-ruler-theme-colors!)
            (wasm.api/request-render "rulers-colors-theme")))))
+
+    ;; Design Studio: the rulers are the colour of the page's canvas, so they
+    ;; follow it when the shell reports a new one (studio.workspace.ruler).
+    (mf/with-effect [@canvas-init?]
+      (when @canvas-init?
+        (ds-ruler/on-canvas-color!
+         ::rulers
+         (fn []
+           (wasm.api/push-ruler-theme-colors!)
+           (wasm.api/request-render "ds-rulers-canvas-color")))
+        #(ds-ruler/off-canvas-color! ::rulers)))
 
     ;; Text-editor-wasm: push the theme colors (selection background, caret)
     ;; into the WASM text editor so the selection follows the design tokens per
