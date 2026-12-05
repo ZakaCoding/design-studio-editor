@@ -24,3 +24,13 @@
   (t/testing "a zoom that is not a number yet"
     (t/is (= 100 (ruler/step-size nil)))
     (t/is (= 100 (ruler/step-size 0)))))
+
+(t/deftest ruler-colours-follow-the-canvas
+  (t/testing "everyone who listens hears a new canvas colour, until they stop"
+    (let [calls (atom 0)]
+      (ruler/on-canvas-color! ::test #(swap! calls inc))
+      (ruler/canvas-color-changed!)
+      (ruler/canvas-color-changed!)
+      (ruler/off-canvas-color! ::test)
+      (ruler/canvas-color-changed!)
+      (t/is (= 2 @calls)))))

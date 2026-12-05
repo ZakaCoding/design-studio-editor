@@ -6722,7 +6722,7 @@ msgstr "Masukkan nilai atau alias dengan {alias}"
 
 #: src/app/main/ui/workspace/tokens/management.cljs:72
 msgid "workspace.tokens.tokens-section-title"
-msgstr "TOKEN -  %s"
+msgstr "Token · %s"
 
 #: src/app/main/ui/workspace/tokens/sidebar.cljs:122
 msgid "workspace.tokens.tools"
