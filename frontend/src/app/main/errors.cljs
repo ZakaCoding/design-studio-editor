@@ -2,7 +2,7 @@
 ;; License, v. 2.0. If a copy of the MPL was not distributed with this
 ;; file, You can obtain one at http://mozilla.org/MPL/2.0/.
 ;;
-;; Copyright (c) KALEIDOS INC Sucursal en España SL
+;; Copyright (c) KALEIDOS SUBSIDIARY SL
 
 (ns app.main.errors
   "Generic error handling"
@@ -23,6 +23,7 @@
    [app.main.worker]
    [app.util.dom :as dom]
    [app.util.globals :as g]
+   [app.util.http :as http]
    [app.util.i18n :refer [tr]]
    [app.util.timers :as ts]
    [app.util.webapi :as wapi]
@@ -101,6 +102,40 @@
         (assoc ::instance cause)
         (assoc ::trace (.-stack cause)))))
 
+;; Events in flight when each exception was caught, as report lines
+(defonce ^:private in-flight-by-cause (js/WeakMap.))
+
+;; Events kept from each end of a long in-flight list
+(def ^:private in-flight-edge-size 10)
+
+(defn- in-flight-lines
+  "Report lines for the in-flight `events`, outermost first; a long list
+  keeps only both ends."
+  [events]
+  (let [total (count events)
+        size  in-flight-edge-size]
+    (if (<= total (* 2 size))
+      (mapv ptk/repr-event events)
+      (-> []
+          (into (map ptk/repr-event) (take size events))
+          (conj (str "... " (- total (* 2 size)) " more ..."))
+          (into (map ptk/repr-event) (take-last size events))))))
+
+(defn- record-in-flight!
+  "Keeps the events the store is processing for the report of `cause`.
+  Runs synchronously on the error path: when an event's `update`, `effect`
+  or synchronous `watch` throws, the last line is that event. When a
+  `watch` pipeline fails on a value from the store stream, the store has
+  already finished that value, so the lines show the events that emitted
+  it, not the event that owns the pipeline."
+  [cause]
+  (try
+    (when (ex/exception? cause)
+      (when-let [events (not-empty (ptk/in-flight-events st/state))]
+        (.set in-flight-by-cause cause (in-flight-lines events))))
+    (catch :default _
+      nil)))
+
 (defn on-error
   "A general purpose error handler.
 
@@ -115,6 +150,7 @@
       (ex/print-throwable error))
     (do
       (vreset! handling-error? true)
+      (record-in-flight! (if (map? error) (::instance error) error))
       (try
         (if (map? error)
           (ptk/handle-error error)
@@ -167,8 +203,9 @@
       (println "HREF:     " (rt/get-current-href)))))
 
 (defn- generate-full-report
-  "Complete report: context, formatted throwable (including `ex-data`) and the
-  last events."
+  "Complete report: context, formatted throwable (including `ex-data`), the
+  events in flight when the error was caught (when recorded) and the last
+  events."
   [cause]
   (with-out-str
     (print (report-context cause))
@@ -177,6 +214,12 @@
     (println
      (ex/format-throwable cause))
     (println)
+
+    (when-let [lines (.get in-flight-by-cause cause)]
+      (println "Events in flight when the error was caught (outermost first):")
+      (println "--------------------")
+      (run! println lines)
+      (println))
 
     (println "Last events:")
     (println "--------------------")
@@ -203,9 +246,9 @@
   "Build the report string for `cause`.
 
   `:format` selects the payload: `:full` (default) includes the formatted
-  throwable and the last events; `:compact` keeps only the context and the
-  error type/code/uri, for environment failures. The option is accepted both
-  as keyword arguments and as a trailing map."
+  throwable, the in-flight and the last events; `:compact` keeps only the
+  context and the error type/code/uri, for environment failures. The option
+  is accepted both as keyword arguments and as a trailing map."
   [cause & {:keys [format] :or {format :full}}]
   (try
     (case format
@@ -392,6 +435,39 @@
                     (if (fn? report) (report) report)
                     hint
                     occurrences))))
+
+(defonce ^:private update-loop-warned-at
+  (volatile! 0))
+
+(defn on-update-loop
+  "Handler for the rumext update scheduler trips: logs the throttled
+  update loop and reports it as an unhandled exception with the events
+  being processed, at most once per `report-window-ms`. Runs inside store
+  watchers and effect bodies, so it never throws."
+  [{:keys [rounds]}]
+  (try
+    (let [now (inst-ms (ct/now))]
+      (when (>= (- now @update-loop-warned-at) report-window-ms)
+        (vreset! update-loop-warned-at now)
+        (let [events (ptk/in-flight-events st/state)
+              cause  (ex-info "update loop throttled"
+                              {:type :internal
+                               :code :update-loop-throttled
+                               :rounds rounds})]
+          (.warn js/console "[update-scheduler] update loop throttled; in-flight events:"
+                 (into-array (map ptk/repr-event events)))
+          (when (seq events)
+            (.set in-flight-by-cause cause (in-flight-lines events)))
+          ;; Report outside the loop that tripped the scheduler, as an
+          ;; unhandled exception: a throttled loop is an application defect,
+          ;; so it must reach the error reports and alerts, not only audit.
+          (ts/schedule
+           #(submit-report :event-name "unhandled-exception"
+                           :hint (ex-message cause)
+                           :report (fn [] (generate-report cause))
+                           :cause cause)))))
+    (catch :default _
+      nil)))
 
 (defn- download-report!
   [report event]
@@ -794,6 +870,15 @@
                   :level :error
                   :timeout 3000})))
 
+    ;; Rejected profile write: notify and keep the app running
+    (= code :props-too-large)
+    (let [message (tr "errors.profile-props-too-large")]
+      (st/async-emit!
+       (ntf/show {:content message
+                  :type :toast
+                  :level :error
+                  :timeout 5000})))
+
     (= code :snapshot-already-locked)
     (let [message (tr "errors.version-already-locked")]
       (st/async-emit!
@@ -1049,6 +1134,15 @@
         (and (= (.-name ^js cause) "NotFoundError")
              (str/includes? message "removeChild")))))
 
+(defn network-failure->error
+  "Wrap a raw network TypeError as a connectivity error, so it is reported
+  as an environment failure instead of an application crash."
+  [cause]
+  (ex-info (ex-message cause)
+           {:type (if (false? (.-onLine ^js g/navigator)) :offline :network)
+            :hint "unable to perform fetch operation"}
+           cause))
+
 (defn- from-plugin?
   "Check if the error is marked as originating from plugin code. The
   plugin runtime tracks plugin errors in a WeakMap, which works even
@@ -1074,6 +1168,10 @@
                 ;; Other ignorable exceptions: ignore silently
                 (is-ignorable-exception? cause)
                 nil
+
+                ;; Raw fetch failures: connectivity, not a crash
+                (http/network-failure? cause)
+                (on-error (network-failure->error cause))
 
                 ;; All other errors: show exception page
                 :else
@@ -1101,6 +1199,10 @@
                 ;; Other ignorable exceptions: ignore silently
                 (is-ignorable-exception? cause)
                 nil
+
+                ;; Raw fetch failures: connectivity, not a crash
+                (http/network-failure? cause)
+                (on-error (network-failure->error cause))
 
                 ;; All other errors: show exception page
                 :else
