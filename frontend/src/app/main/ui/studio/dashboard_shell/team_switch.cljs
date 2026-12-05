@@ -129,18 +129,19 @@
               :data-testid "ds-team-menu"}
         [:div {:class (stl/css :label)} (tr "ds.shell.team.switch")]
         [:> team-menus/teams-selector-dropdown* {:show true
-                                               :on-close close
-                                               :class (stl/css :menu :menu-teams)
-                                               :team team
-                                               :profile profile
-                                               :teams teams}]
+                                                 :on-close close
+                                                 :class (stl/css :menu :menu-teams)
+                                                 :team team
+                                                 :profile profile
+                                                 :teams teams}]
         (when-not ^boolean default?
           [:*
            [:div {:class (stl/css :separator) :role "separator"}]
            [:div {:class (stl/css :label) :title (:name team)}
             (:name team)]
            [:> team-menus/team-options-dropdown* {:show true
-                                                :on-close close
-                                                :class (stl/css :menu :menu-actions)
-                                                :team team
-                                                :profile profile}]])])]))
+                                                  :on-close close
+                                                  :class (stl/css :menu :menu-actions)
+                                                  :team team
+                                                  :profile profile}]])])]))
+                                                  

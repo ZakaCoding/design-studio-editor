@@ -1764,10 +1764,6 @@ msgstr "Connection lost. Retrying to save your changes."
 msgid "errors.save-still-retrying"
 msgstr "Your changes are not saved yet because Design Studio cannot reach the server. They are kept, and Design Studio will keep trying to save them. Keep this tab open until they are saved."
 
-#: src/app/main/data/persistence.cljs:307
-msgid "errors.save-retrying"
-msgstr "Connection lost. Retrying to save your changes."
-
 #: src/app/main/errors.cljs:773
 msgid "errors.svg-parser.invalid-svg"
 msgstr "SVG is invalid or malformed"
@@ -3070,10 +3066,6 @@ msgstr "This instance needs a setup step that comes with the latest version."
 msgid "labels.nitrate-not-configured.learn-more"
 msgstr "Check out our"
 
-#: src/app/main/ui/static.cljs:360
-msgid "labels.nitrate-not-configured.main-message"
-msgstr "Penpot can't start yet."
-
 #: src/app/main/ui/static.cljs:370
 msgid "labels.nitrate-not-configured.technical-guide"
 msgstr "technical guide"
@@ -3085,18 +3077,6 @@ msgstr "Design Studio is temporarily unavailable due to a system issue. Please t
 #: src/app/main/ui/static.cljs:344
 msgid "labels.nitrate-not-configured.main-message"
 msgstr "Design Studio can't start yet."
-
-#: src/app/main/ui/static.cljs:345
-msgid "labels.nitrate-not-configured.desc-message"
-msgstr "This instance needs a setup step that comes with the latest version."
-
-#: src/app/main/ui/static.cljs:346
-msgid "labels.nitrate-not-configured.learn-more"
-msgstr "Check out our"
-
-#: src/app/main/ui/static.cljs:346
-msgid "labels.nitrate-not-configured.technical-guide"
-msgstr "technical guide"
 
 #: src/app/main/ui/dashboard/comments.cljs:120, src/app/main/ui/workspace/comments.cljs:162
 #: src/app/main/ui/dashboard/comments.cljs:120, src/app/main/ui/workspace/comments.cljs:164
@@ -3368,13 +3348,6 @@ msgstr "Skip"
 #: src/app/main/ui/dashboard/sidebar.cljs:367
 msgid "labels.sources"
 msgstr "Sources"
-
-#: src/app/main/ui/static.cljs:554
-msgid "labels.sso-error.desc-message"
-msgstr ""
-"Sign-in with your organization's identity provider didn't complete. The "
-"provider may be unavailable, or your account may not be in its directory "
-"yet."
 
 #: src/app/main/ui/static.cljs:555
 msgid "labels.sso-error.retry"
@@ -4907,10 +4880,6 @@ msgstr "Personalized"
 msgid "shortcuts.disabled"
 msgstr "Disabled"
 
-#: src/app/main/ui/shortcuts.cljs:735
-msgid "shortcuts.disabled-shortcut"
-msgstr "Disabled shortcut"
-
 #: src/app/main/data/workspace/shortcuts.cljs:417
 msgid "shortcuts.draw-arrow"
 msgstr "Arrow"
@@ -5123,18 +5092,6 @@ msgstr "Move up"
 msgid "shortcuts.next-frame"
 msgstr "Next board"
 
-#: src/app/main/ui/settings/shortcuts.cljs:510
-msgid "shortcuts.no-disabled"
-msgstr "No disabled shortcuts."
-
-#: src/app/main/ui/settings/shortcuts.cljs:500
-msgid "shortcuts.no-personalized"
-msgstr "No custom shortcuts yet. Customize one from the All tab."
-
-#: src/app/main/ui/settings/shortcuts.cljs:242, src/app/main/ui/settings/shortcuts.cljs:491
-msgid "shortcuts.no-shortcuts"
-msgstr "No shortcuts match your search."
-
 #: src/app/main/ui/workspace/sidebar/shortcuts.cljs:154
 msgid "shortcuts.not-found"
 msgstr "No shortcuts match your search."
@@ -5211,10 +5168,6 @@ msgstr "Go to workspace"
 msgid "shortcuts.or"
 msgstr " or "
 
-#: src/app/main/ui/shortcuts.cljs:605, src/app/main/ui/shortcuts.cljs:747
-msgid "shortcuts.overwritten-by"
-msgstr "Reassigned to \"%s\""
-
 #: src/app/main/ui/settings/shortcuts.cljs:468
 msgid "shortcuts.page"
 msgstr "Shortcuts page"
@@ -5231,10 +5184,6 @@ msgstr "Paste properties"
 msgid "shortcuts.paste-replace"
 msgstr "Paste and replace"
 
-#: src/app/main/ui/settings/shortcuts.cljs:296, src/app/main/ui/settings/shortcuts.cljs:523
-msgid "shortcuts.personalized"
-msgstr "Custom"
-
 #: src/app/main/data/workspace/shortcuts.cljs:832
 msgid "shortcuts.plugins"
 msgstr "Plugins manager"
@@ -5246,12 +5195,6 @@ msgstr "Previous board"
 #: src/app/main/data/workspace/grid_layout/shortcuts.cljs:49, src/app/main/data/workspace/path/shortcuts.cljs:200, src/app/main/data/workspace/shortcuts.cljs:79
 msgid "shortcuts.redo"
 msgstr "Redo"
-
-#: src/app/main/ui/settings/shortcuts.cljs:479
-msgid "shortcuts.reload-hint"
-msgstr ""
-"After editing shortcuts, reload any other open Penpot tabs to apply the "
-"changes."
 
 #: src/app/main/data/workspace/shortcuts.cljs:195
 msgid "shortcuts.rename"
@@ -9614,20 +9557,8 @@ msgstr "Autosaved versions will be kept for %s days."
 msgid "workspace.viewport.click-to-close-path"
 msgstr "Click to close the path"
 
-msgid "notifications.invitation-canceled"
-msgstr "This invitation is no longer available."
-
-msgid "labels.sso-error.title"
-msgstr "We couldn't sign you in to %s"
-
 msgid "labels.sso-error.desc-message"
 msgstr "Sign-in with your organization's identity provider didn't complete. The provider may be unavailable, or your account may not be in its directory yet."
-
-msgid "labels.sso-error.retry"
-msgstr "Try again"
-
-msgid "dashboard.invite-profile-disabled"
-msgstr "You don't have permission to invite people to this team"
 
 # Design Studio (WP2)
 
