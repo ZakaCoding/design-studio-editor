@@ -15,7 +15,8 @@
 # image, the old web root stayed in a lower layer and the image was 1.1 GB
 # instead of 590 MB. The final stage copies the finished filesystem into
 # scratch and restates the official image's config (user, env, port,
-# entrypoint, command), read from penpotapp/frontend:2.18.7 on 2026-11-15.
+# entrypoint, command), read from penpotapp/frontend:2.19.5 on 2026-12-06 (NGINX_VERSION from the
+# CI comparison of that day).
 # Re-check that config on every rebase.
 
 ARG OFFICIAL_IMAGE=penpotapp/frontend:2.19.5@sha256:5b7ad570f137162b0c4cae300e42a376c15e05cb6ec89404f67e43a0996d0107
@@ -37,9 +38,9 @@ COPY ./files/nginx-mime.types /etc/nginx/mime.types
 COPY ./files/nginx-external-locations.conf /etc/nginx/overrides/location.d/external-locations.conf
 COPY ./files/nginx-entrypoint.sh /entrypoint.sh
 
-# Same as upstream: move the hash file when the bundle has one. The 2.18.7
-# bundle and the official 2.18.7 image have none, and nginx-entrypoint.sh
-# handles that. The official copy (if any) was removed above, so the result
+# Same as upstream: move the hash file when the bundle has one (2.19 bundles
+# do: the hashes of the inline scripts of index.html, for the CSP header that
+# nginx-entrypoint.sh builds; 2.18.7 had none). The official copy (if any) was removed above, so the result
 # always matches our bundle.
 RUN if [ -f /var/www/app/csp-script-hashes.txt ]; then \
         mv /var/www/app/csp-script-hashes.txt /etc/nginx/csp-script-hashes.txt; \
@@ -53,7 +54,7 @@ RUN chown -R 1001:0 /etc/nginx /var/www; \
 FROM scratch
 COPY --from=assembled / /
 ENV DEBIAN_FRONTEND=noninteractive \
-    NGINX_VERSION=1.31.8 \
+    NGINX_VERSION=1.31.9 \
     PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     PKG_RELEASE=0
 LABEL maintainer="Design Studio <hello@zakacoding.dev>" \
