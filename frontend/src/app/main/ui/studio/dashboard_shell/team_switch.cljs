@@ -19,7 +19,7 @@
    [app.common.data.macros :as dm]
    [app.config :as cf]
    [app.main.refs :as refs]
-   [app.main.ui.dashboard.sidebar :as upstream]
+   [app.main.ui.studio.dashboard-shell.team-menus :as team-menus]
    [app.main.ui.studio.dashboard.icons :as icons]
    [app.util.dom :as dom]
    [app.util.i18n :refer [tr]]
@@ -128,19 +128,19 @@
               :on-key-down on-panel-key-down
               :data-testid "ds-team-menu"}
         [:div {:class (stl/css :label)} (tr "ds.shell.team.switch")]
-        [:> upstream/teams-selector-dropdown* {:show true
-                                               :on-close close
-                                               :class (stl/css :menu :menu-teams)
-                                               :team team
-                                               :profile profile
-                                               :teams teams}]
+        [:> team-menus/teams-selector-dropdown* {:show true
+                                                 :on-close close
+                                                 :class (stl/css :menu :menu-teams)
+                                                 :team team
+                                                 :profile profile
+                                                 :teams teams}]
         (when-not ^boolean default?
           [:*
            [:div {:class (stl/css :separator) :role "separator"}]
            [:div {:class (stl/css :label) :title (:name team)}
             (:name team)]
-           [:> upstream/team-options-dropdown* {:show true
-                                                :on-close close
-                                                :class (stl/css :menu :menu-actions)
-                                                :team team
-                                                :profile profile}]])])]))
+           [:> team-menus/team-options-dropdown* {:show true
+                                                  :on-close close
+                                                  :class (stl/css :menu :menu-actions)
+                                                  :team team
+                                                  :profile profile}]])])]))

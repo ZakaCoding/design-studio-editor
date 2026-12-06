@@ -348,6 +348,31 @@ $gutter-scroll-end: calc(#{$gutter} - #{$scrollbar});
   }
 }
 
+// --- 3b. Penpot 2.19
+
+#{$scope} #{$right} {
+  // 2.19 draws the export buttons as buttons of their own width; here they
+  // are as wide as the fields above them, as before.
+  #{ws.on("main_ui_inspect_exports__export-btn")},
+  #{ws.on("main_ui_workspace_sidebar_options_menus_exports__export-btn")} {
+    box-sizing: border-box;
+    justify-content: center;
+    inline-size: 100%;
+    max-inline-size: 284px;
+    margin-inline: 0;
+  }
+}
+
+#{$scope} #{$left} {
+  // The "current tokens source" mark next to a library's name (new in
+  // 2.19): a quiet chip, not a framed box.
+  #{ws.on("main_ui_workspace_sidebar_assets_file_library__tokens-source-icon-wrapper")} {
+    border: 0;
+    border-radius: ds.token("radius-xs");
+    background-color: ds.token("bg-subtle");
+  }
+}
+
 // --- 4. Text that was cut
 
 #{$scope} #{$panels} {
