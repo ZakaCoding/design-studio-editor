@@ -44,6 +44,7 @@
    [app.main.ui.icons :as deprecated-icon]
    [app.main.ui.notifications.badge :refer [badge-notification]]
    [app.main.ui.notifications.context-notification :refer [context-notification]]
+   [app.main.ui.studio.brand :as brand]
    [app.util.dom :as dom]
    [app.util.forms :as uforms]
    [app.util.i18n :as i18n :refer [tr]]
@@ -1697,7 +1698,8 @@
         [:div {:class (stl/css :block-text)}
          (:name team)]]
 
-       (when nitrate?
+       ;; Design Studio seam (STUDIO-SEAMS.md): no "Team organization" block.
+       (when (and nitrate? brand/organizations?)
          [:div {:class (stl/css :block)}
           [:div {:class (stl/css :block-label)}
            (tr "dashboard.team-organization")]
