@@ -25,7 +25,20 @@
 (def notes
   "Newest first. `:date` is the day it went live (WIB); the entry without
   a date is what comes next. Each `:items` holds 2–4 short lines."
-  [{:id "2026-12-06"
+  [{:id "2026-12-12"
+    :date "2026-12-12"
+    :title {:en "A newer editor underneath"
+            :id "Editor yang lebih baru di baliknya"}
+    :items {:en ["The editor now runs on Penpot 2.19, with its security fixes."
+                 "Keyboard shortcuts are yours to change: open Keyboard shortcuts and set your own keys."
+                 "A stroke can have a different width on each side: top, right, bottom and left."
+                 "Editing paths is more precise, and page addresses are shorter. Your old links still open."]
+            :id ["Editor kini berjalan di Penpot 2.19, beserta perbaikan keamanannya."
+                 "Pintasan papan ketik bisa Anda ubah: buka Pintasan papan ketik dan atur tombol Anda sendiri."
+                 "Stroke bisa berbeda lebar di tiap sisi: atas, kanan, bawah, dan kiri."
+                 "Mengedit path lebih presisi, dan alamat halaman lebih pendek. Link lama Anda tetap terbuka."]}}
+
+   {:id "2026-12-06"
     :date "2026-12-06"
     :title {:en "Tidier panels"
             :id "Panel lebih rapi"}
