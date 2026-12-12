@@ -25,7 +25,18 @@
 (def notes
   "Newest first. `:date` is the day it went live (WIB); the entry without
   a date is what comes next. Each `:items` holds 2–4 short lines."
-  [{:id "2026-12-12"
+  [{:id "2026-12-13"
+    :date "2026-12-13"
+    :title {:en "Small fixes after the upgrade"
+            :id "Perbaikan kecil sesudah upgrade"}
+    :items {:en ["On a tablet, a tap with the text tool now always opens the text box."
+                 "Download files and Libraries look like the rest of the editor again, and long names are no longer cut off."
+                 "An address that does not exist shows a clear \"not found\" page instead of your home."]
+            :id ["Di tablet, tap dengan alat teks kini selalu membuka kotak teks."
+                 "Download files dan Libraries kembali serupa dengan bagian editor lainnya, dan nama panjang tidak lagi terpotong."
+                 "Alamat yang tidak ada menampilkan halaman \"tidak ditemukan\" yang jelas, bukan beranda Anda."]}}
+
+   {:id "2026-12-12"
     :date "2026-12-12"
     :title {:en "A newer editor underneath"
             :id "Editor yang lebih baru di baliknya"}
