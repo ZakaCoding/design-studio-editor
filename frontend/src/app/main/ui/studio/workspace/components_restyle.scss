@@ -257,7 +257,7 @@ $-dialog: -on("main_ui_exports_assets__modal-container");
 }
 
 // "Export" is the one black action of the dialog, "Cancel" plain text.
-#{-on("main_ui_exports_assets__accept-btn", "main_ui_exports_files__accept-btn")} {
+#{-on("main_ui_exports_assets__accept-btn")} {
   @include ds.type("control");
 
   min-inline-size: 96px;
@@ -282,7 +282,7 @@ $-dialog: -on("main_ui_exports_assets__modal-container");
   }
 }
 
-#{-on("main_ui_exports_assets__cancel-button", "main_ui_exports_files__cancel-button")} {
+#{-on("main_ui_exports_assets__cancel-button")} {
   @include ds.type("control");
 
   min-block-size: 40px;
