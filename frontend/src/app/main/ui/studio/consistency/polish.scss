@@ -417,73 +417,358 @@ $dialog: '#{-any("modal-container")}:not([class*="main_ui_studio_"]), #{-any("mo
     padding: ds.dense("dialog-pad");
   }
 
-  #{ws.on("main_ui_exports_assets__modal-container")} #{ws.on("main_ui_exports_assets__accept-btn")},
-  #{ws.on("main_ui_exports_files__modal-container")} #{ws.on("main_ui_exports_files__accept-btn")} {
+  #{ws.on("main_ui_exports_assets__modal-container")} #{ws.on("main_ui_exports_assets__accept-btn")} {
     @include -black-pill;
 
     min-inline-size: 0;
   }
 
-  #{ws.on("main_ui_exports_assets__modal-container")} #{ws.on("main_ui_exports_assets__cancel-button")},
-  #{ws.on("main_ui_exports_files__modal-container")} #{ws.on("main_ui_exports_files__cancel-button")} {
+  #{ws.on("main_ui_exports_assets__modal-container")} #{ws.on("main_ui_exports_assets__cancel-button")} {
     @include -soft-pill;
   }
 }
 
-// Download design file: the three options read as choices, not as caps.
-#{$app} #{ws.on("main_ui_exports_files__modal-container")} {
-  #{ws.on("main_ui_exports_files__export-option")} {
-    gap: ds.token("space-4") ds.token("space-8");
-    margin-block-end: ds.token("space-12");
-    font-family: ds.token("font-text");
-    text-transform: none;
-  }
+// Download design file (Penpot 2.19), from the dashboard and from the
+// editor's File menu. 2.19 rebuilt the dialog on its own DS (heading*,
+// text*, button*, icon-button*): the options became radio rows, the
+// progress a loader row and the result upstream's context notification; the
+// classes the 2.18 rules named (`accept-btn`, `cancel-button`,
+// `modal-subtitle`) are gone. Here: the DS dialog at 440 px, the options as
+// one-tap choice cards, the progress and the result as one row each, the
+// file name never cut. The selector is long so these rules win
+// over the generic dialog rules of the dashboard and the editor: the chain
+// of the generic editor rule (whose `:is()` weighs two classes) plus the
+// dialog's own class.
+$files: "main_ui_exports_files";
+$files-dialog: "#{$in-modal} :is(#{$dialog})#{ws.on("#{$files}__modal-container")}";
 
-  #{ws.on("main_ui_exports_files__option-content")} {
-    gap: 2px;
-  }
+@mixin -row-card {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin: 0;
+  padding: 10px ds.token("space-12");
+  border: 1px solid ds.token("border-default");
+  border-radius: ds.token("radius-md");
+}
 
-  #{ws.on("main_ui_exports_files__export-option")}
-    :is(#{ws.on("main_ui_exports_files__modal-subtitle")}, h3) {
-    margin: 0;
-    font-family: ds.token("font-text");
-    font-size: ds.dense("body-size");
-    font-weight: ds.token("weight-semibold");
-    line-height: 1.35;
-    letter-spacing: 0;
-    text-transform: none;
-    color: ds.token("text-primary");
-  }
+#{$app} {
+  #{$files-dialog} {
+    inline-size: min(440px, calc(100vw - 32px));
+    max-block-size: calc(100vh - 32px);
+    min-block-size: 0;
+    gap: ds.token("space-12");
+    padding: ds.dense("dialog-pad");
+    overflow-y: auto;
 
-  #{ws.on("main_ui_exports_files__export-option")} :is(#{ws.on("main_ui_exports_files__modal-msg")}, p) {
-    margin: 0;
-    font-family: ds.token("font-text");
-    font-size: ds.dense("meta-size");
-    font-weight: ds.token("weight-regular");
-    line-height: 1.45;
-    letter-spacing: 0;
-    text-transform: none;
-    color: ds.token("text-secondary");
-  }
+    #{ws.on("#{$files}__modal-header")} {
+      display: flex;
+      align-items: center;
+      min-block-size: 28px;
+      margin: 0;
+      padding-inline-end: ds.token("space-32");
+    }
 
-  > #{ws.on("main_ui_exports_files__modal-content")} > :is(p, #{ws.on("main_ui_exports_files__modal-msg")}) {
-    margin: 0 0 ds.token("space-12");
-    font-size: ds.dense("body-size");
-    line-height: 1.5;
-    text-transform: none;
-    color: ds.token("text-body");
+    #{ws.on("#{$files}__modal-title")} {
+      @include -dialog-title;
+    }
+
+    #{ws.on("#{$files}__modal-close-btn")} {
+      inset-block-start: ds.token("space-16");
+      inset-inline-end: ds.token("space-16");
+      inline-size: 28px;
+      block-size: 28px;
+      border-radius: ds.token("radius-control");
+      color: ds.token("text-secondary");
+
+      &:hover {
+        background: ds.token("bg-subtle");
+        color: ds.token("text-primary");
+      }
+    }
+
+    // "Some of your latest changes are not saved yet …": the warning note.
+    #{ws.on("#{$files}__unsaved-warning")} {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+
+      #{ws.on("#{$pill}__notification-pill")} {
+        --notification-icon-color: #{ds.token("status-warning")};
+
+        gap: ds.token("space-8");
+        padding: 10px ds.token("space-12");
+        border: 0;
+        border-radius: ds.token("radius-md");
+        background: ds.token("status-warning-bg");
+        color: ds.token("status-warning-text");
+        font-family: ds.token("font-text");
+        font-size: ds.dense("meta-size");
+        line-height: 1.45;
+      }
+    }
+
+    #{ws.on("#{$files}__modal-content")} {
+      display: flex;
+      flex-direction: column;
+      gap: ds.token("space-8");
+      margin: 0;
+    }
+
+    // The question above the options.
+    #{ws.on("#{$files}__modal-content")} > #{ws.on("#{$files}__modal-msg")} {
+      margin: 0 0 ds.token("space-4");
+      font-family: ds.token("font-text");
+      font-size: ds.dense("body-size");
+      font-weight: ds.token("weight-regular");
+      line-height: 1.5;
+      letter-spacing: 0;
+      color: ds.token("text-body");
+    }
+
+    #{ws.on("#{$files}__export-option")} {
+      margin: 0;
+    }
+
+    // One option: a card with the radio, the title and one line under it.
+    #{ws.on("#{$files}__export-option-label")} {
+      --input-border-color: #{ds.token("border-strong")};
+
+      @include -row-card;
+      @include ds.motion((background-color, border-color));
+
+      position: relative;
+      display: grid;
+      grid-template-columns: 16px minmax(0, 1fr);
+      align-items: start;
+      column-gap: ds.token("space-12");
+      background: ds.token("bg-panel");
+      color: ds.token("text-primary");
+      cursor: pointer;
+
+      &:hover {
+        --input-border-color: #{ds.token("text-secondary")};
+
+        background: ds.token("bg-subtle");
+      }
+
+      &:has(input:checked) {
+        border-color: ds.token("accent-default");
+        background: ds.token("bg-selected");
+      }
+
+      &:has(input:focus-visible) {
+        @include ds.focus-ring;
+      }
+    }
+
+    // The native radio stays in the label (keyboard and screen readers)
+    // without taking a grid cell.
+    #{ws.on("#{$files}__option-input")} {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #{ws.on("#{$files}__option-icon-wrapper")} {
+      --background-color: #{ds.token("bg-panel")};
+
+      box-sizing: border-box;
+      inline-size: 16px;
+      min-inline-size: 16px;
+      block-size: 16px;
+      margin: 1px 0 0;
+      border-width: 1.5px;
+
+      &#{ws.on("#{$files}__checked")} {
+        --background-color: #{ds.token("accent-default")};
+        --input-border-color: #{ds.token("accent-default")};
+        --input-icon-color: #{ds.token("text-on-accent")};
+      }
+    }
+
+    #{ws.on("#{$files}__option-icon")} {
+      inline-size: 6px;
+      block-size: 6px;
+    }
+
+    #{ws.on("#{$files}__option-content")} {
+      gap: 2px;
+      min-inline-size: 0;
+    }
+
+    #{ws.on("#{$files}__option-title")} {
+      margin: 0;
+      padding: 0;
+      font-family: ds.token("font-text");
+      font-size: ds.dense("body-size");
+      font-weight: ds.token("weight-semibold");
+      line-height: 1.35;
+      letter-spacing: 0;
+      text-transform: none;
+      color: ds.token("text-primary");
+    }
+
+    #{ws.on("#{$files}__option-content")} #{ws.on("#{$files}__modal-msg")} {
+      margin: 0;
+      font-family: ds.token("font-text");
+      font-size: ds.dense("meta-size");
+      font-weight: ds.token("weight-regular");
+      line-height: 1.45;
+      letter-spacing: 0;
+      text-transform: none;
+      color: ds.token("text-secondary");
+    }
+
+    // Exporting: the file as a row with a small loader; its name wraps.
+    #{ws.on("#{$files}__file-entry")} #{ws.on("#{$files}__file-name")} {
+      @include -row-card;
+
+      gap: ds.token("space-12");
+      background: ds.token("bg-subtle");
+      color: ds.token("text-body");
+
+      svg {
+        flex: none;
+        inline-size: 20px;
+        color: ds.token("text-secondary");
+      }
+    }
+
+    #{ws.on("#{$files}__file-name-label")} {
+      max-inline-size: none;
+      overflow: visible;
+      font-family: ds.token("font-text");
+      font-size: ds.dense("body-size");
+      line-height: 1.45;
+      letter-spacing: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      color: ds.token("text-body");
+    }
+
+    #{ws.on("#{$files}__status-message")} {
+      display: block;
+      font-family: ds.token("font-text");
+      font-size: ds.dense("meta-size");
+      font-style: normal;
+      line-height: 1.45;
+      letter-spacing: 0;
+      color: ds.token("text-secondary");
+    }
+
+    // Done or failed: the same row, in the status colours.
+    #{ws.on("#{$files}__file-entry")}
+      #{ws.on("main_ui_notifications_context_notification__context-notification")} {
+      @include -row-card;
+
+      grid-template-columns: 16px minmax(0, 1fr);
+      gap: 10px;
+      min-block-size: 0;
+      color: ds.token("text-body");
+
+      &#{ws.on("main_ui_notifications_context_notification__success")} {
+        --context-notification-icon-color: #{ds.token("status-success")};
+
+        border-color: ds.token("status-success-border");
+        background: ds.token("status-success-bg");
+      }
+
+      &#{ws.on("main_ui_notifications_context_notification__error")} {
+        --context-notification-icon-color: #{ds.token("status-danger-text")};
+
+        border-color: color-mix(
+          in srgb,
+          #{ds.token("status-danger-text")} 22%,
+          #{ds.token("status-danger-bg")}
+        );
+        background: ds.token("status-danger-bg");
+      }
+    }
+
+    #{ws.on("#{$files}__file-entry")} #{ws.on("main_ui_notifications_context_notification__context-text")} {
+      font-family: ds.token("font-text");
+      font-size: ds.dense("body-size");
+      line-height: 1.45;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+      color: ds.token("text-body");
+    }
+
+    #{ws.on("#{$files}__modal-footer")} {
+      margin: ds.token("space-8") 0 0;
+      padding: 0;
+    }
+
+    #{ws.on("#{$files}__action-buttons")} {
+      display: flex;
+      justify-content: flex-end;
+      gap: ds.token("space-8");
+      margin: 0;
+    }
   }
 }
 
-// Libraries: DS dialog, title case tabs, the section titles as panel labels.
-#{$editor} #{$in-modal} :is(#{$dialog})#{ws.on("main_ui_workspace_libraries__modal-dialog")} {
-  inline-size: min(712px, calc(100vw - 48px));
+// Libraries (Penpot 2.19): three tabs ("This file", "Libraries",
+// "Updates"), the file's own library on top of its connected libraries,
+// nested libraries, tokens source, sample libraries. Here: one DS dialog
+// whose tab content scrolls as a whole (2.19 scrolled each list inside a
+// fixed box and cut the first letter of "Connected library"), the section
+// labels on the content edge, the libraries as cards whose names wrap, the
+// small states (Added, tokens source) as DS badges. The rules for the
+// classes 2.19 keeps for the old layout (`…-legacy`, flag
+// `token-lib-sync` off) go along.
+$libs: "main_ui_workspace_libraries";
+$libs-dialog: "#{$in-modal} :is(#{$dialog})#{ws.on("#{$libs}__modal-dialog")}:not(#{ws.on("#{$libs}__modal-v2-info")})";
+$icon-button: "main_ui_ds_buttons_icon_button__icon-button";
 
-  #{ws.on("main_ui_workspace_libraries__modal-title")} {
+// What the browser keeps for the thin scrollbar (as in `tidy.scss`).
+$scrollbar: 10px;
+
+#{$editor} #{$libs-dialog} {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  inline-size: min(712px, calc(100vw - 48px));
+  max-inline-size: none;
+  min-inline-size: 0;
+  block-size: min(520px, calc(100vh - 48px));
+  max-block-size: calc(100vh - 48px);
+  min-block-size: 0;
+
+  #{ws.on("#{$libs}__modal-title")} {
     @include -dialog-title;
     @include -sentence-case;
 
-    margin-block-end: ds.token("space-4");
+    flex: none;
+    margin: 0 0 ds.token("space-16");
+    padding-inline-end: ds.token("space-32");
+  }
+
+  #{ws.on("#{$libs}__close-btn")} {
+    position: absolute;
+    inset-block-start: ds.token("space-16");
+    inset-inline-end: ds.token("space-16");
+    inline-size: 28px;
+    block-size: 28px;
+    border-radius: ds.token("radius-control");
+    color: ds.token("text-secondary");
+
+    &:hover {
+      background: ds.token("bg-subtle");
+      color: ds.token("text-primary");
+    }
+  }
+
+  // The tabs fill the dialog; their panel is the one scrolling area. The
+  // scrollbar sits in the dialog's padding, so the cards end on the edge.
+  #{ws.on("main_ui_ds_layout_tab_switcher__tabs")} {
+    flex: 1 1 auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-block-size: 0;
   }
 
   #{ws.on("main_ui_ds_layout_tab_switcher__tab")} {
@@ -499,51 +784,368 @@ $dialog: '#{-any("modal-container")}:not([class*="main_ui_studio_"]), #{-any("mo
     letter-spacing: 0;
   }
 
-  // "Libraries in this file", "Shared libraries": dialog section labels.
-  #{ws.on("main_ui_components_title_bar__title-only")} {
-    @include ds.dense-label;
-    @include -sentence-case;
+  #{ws.on("main_ui_ds_layout_tab_switcher__tab-panel")} {
+    box-sizing: border-box;
+    inline-size: calc(100% + #{$scrollbar});
+    min-block-size: 0;
+    margin-inline-end: calc(-1 * #{$scrollbar});
+    padding: ds.token("space-16") 0 2px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+  }
 
+  :is(
+    #{ws.on("#{$libs}__libraries-content")},
+    #{ws.on("#{$libs}__updates-content")},
+    #{ws.on("#{$libs}__libraries-content-legacy")},
+    #{ws.on("#{$libs}__updates-content-legacy")}
+  ) {
+    gap: ds.token("space-24");
+    max-block-size: none;
+    padding: 0;
+  }
+
+  :is(
+    #{ws.on("#{$libs}__lib-section")},
+    #{ws.on("#{$libs}__shared-section")},
+    #{ws.on("#{$libs}__update-section")}
+  ) {
+    display: flex;
+    flex-direction: column;
+    gap: ds.token("space-8");
+    min-inline-size: 0;
+    padding: 0;
+  }
+
+  // "Assets in this file", "Connected library", "Shared libraries": the
+  // section labels, on the content edge (upstream pulled them 8 px out).
+  #{ws.on("#{$libs}__title-spacing-lib")} {
+    block-size: auto;
+    min-block-size: 0;
     margin: 0;
   }
 
-  #{ws.on("main_ui_workspace_libraries__section-list-item")},
-  #{ws.on("main_ui_workspace_libraries__sample-library-item")} {
-    border-radius: ds.token("radius-control");
-  }
+  #{ws.on("#{$libs}__title-spacing-lib")}
+    :is(
+      #{ws.on("main_ui_components_title_bar__title-only")},
+      #{ws.on("#{$libs}__connected-libraries-title")}
+    ) {
+    @include ds.dense-label;
+    @include -sentence-case;
 
-  #{ws.on("main_ui_workspace_libraries__section-list-item")} {
-    border: 1px solid ds.token("border-default");
+    block-size: auto;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
   }
 
   :is(
-    #{ws.on("main_ui_workspace_libraries__item-title")},
-    #{ws.on("main_ui_workspace_libraries__item-name")},
-    #{ws.on("main_ui_workspace_libraries__sample-library-item-name")}
+    #{ws.on("#{$libs}__section-list")},
+    #{ws.on("#{$libs}__section-list-shared")},
+    #{ws.on("#{$libs}__section-list-linked")}
   ) {
+    gap: ds.token("space-8");
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  #{ws.on("#{$libs}__section-list-linked")} {
+    margin-block-start: ds.token("space-16");
+  }
+
+  // The search keeps its height (in the column it grew into the gap).
+  #{ws.on("main_ui_components_search_bar__search-box")} {
+    flex: none;
+  }
+
+  // The file's own library: a quiet panel with its actions on the right.
+  #{ws.on("#{$libs}__section-list-publish")} {
+    align-items: center;
+    gap: ds.token("space-8");
+    padding: ds.token("space-12") ds.token("space-12") ds.token("space-12") ds.token("space-16");
+    border: 0;
+    border-radius: ds.token("radius-md");
+    background: ds.token("bg-subtle");
+  }
+
+  // A library: a card, its name in full.
+  :is(
+    #{ws.on("#{$libs}__section-list-item")},
+    #{ws.on("#{$libs}__section-list-item-legacy")},
+    #{ws.on("#{$libs}__section-list-item-double-icon")}
+  ) {
+    align-items: center;
+    gap: ds.token("space-12");
+    padding: ds.token("space-12") ds.token("space-12") ds.token("space-12") ds.token("space-16");
+    border: 1px solid ds.token("border-default");
+    border-radius: ds.token("radius-md");
+    background: ds.token("bg-panel");
+  }
+
+  // Reached through another library: one step in, on the subtle surface.
+  #{ws.on("#{$libs}__section-list-item-nested")} {
+    margin-inline-start: ds.token("space-16");
+    background: ds.token("bg-subtle");
+  }
+
+  #{ws.on("#{$libs}__item-content")} {
+    min-inline-size: 0;
+  }
+
+  :is(
+    #{ws.on("#{$libs}__item-title")},
+    #{ws.on("#{$libs}__item-name")},
+    #{ws.on("#{$libs}__sample-library-item-name")}
+  ) {
+    max-inline-size: none;
+    overflow: visible;
     font-family: ds.token("font-text");
     font-size: ds.dense("body-size");
     font-weight: ds.token("weight-semibold");
+    line-height: 1.35;
     letter-spacing: 0;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
     color: ds.token("text-primary");
   }
 
-  :is(
-    #{ws.on("main_ui_workspace_libraries__element-count")},
-    #{ws.on("main_ui_workspace_libraries__sample-libraries-info")},
-    #{ws.on("main_ui_workspace_libraries__section-list-empty")}
-  ) {
+  :is(#{ws.on("#{$libs}__item-contents")}, #{ws.on("#{$libs}__item-contents-legacy")}) {
+    gap: 2px;
+    margin: 2px 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    line-height: 1.45;
+    letter-spacing: 0;
+    color: ds.token("text-secondary");
+  }
+
+  // The count lines read as meta text, without upstream's bullet.
+  #{ws.on("#{$libs}__element-count-line")}::before {
+    content: none;
+  }
+
+  #{ws.on("#{$libs}__empty-library-text")} {
     font-family: ds.token("font-text");
     font-size: ds.dense("meta-size");
     letter-spacing: 0;
     color: ds.token("text-secondary");
   }
 
-  :is(
-    #{ws.on("main_ui_workspace_libraries__sample-library-button")},
-    #{ws.on("main_ui_workspace_libraries__item-update")}
-  ) {
+  :is(#{ws.on("#{$libs}__hint-line")}, #{ws.on("#{$libs}__connected-to-wrapper-legacy")}) {
+    overflow-wrap: anywhere;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("#{$libs}__hint-library-name")} {
+    font-weight: ds.token("weight-medium");
+    color: ds.token("text-body");
+  }
+
+  #{ws.on("#{$libs}__library-actions")} {
+    align-items: center;
+    gap: ds.token("space-8");
+  }
+
+  // Row icon buttons (link, unlink, import tokens): outlined squares.
+  #{ws.on("#{$icon-button}")}:not(#{ws.on("#{$libs}__close-btn")}) {
+    @include ds.motion((background-color, border-color, color));
+
+    inline-size: 32px;
+    block-size: 32px;
+    border: 1px solid ds.token("border-default");
+    border-radius: ds.token("radius-control");
+    background: ds.token("bg-panel");
+    color: ds.token("text-body");
+
+    &:hover:not(:disabled) {
+      border-color: ds.token("border-strong");
+      background: ds.token("bg-subtle");
+      color: ds.token("text-primary");
+    }
+
+    &:disabled {
+      border-color: transparent;
+      background: transparent;
+      color: ds.token("text-disabled");
+    }
+
+    &:focus-visible {
+      @include ds.focus-ring;
+    }
+  }
+
+  // "Added" and "Tokens source": DS badges.
+  :is(#{ws.on("#{$libs}__shared-library-added")}, #{ws.on("#{$libs}__tokens-source-label")}) {
+    display: inline-flex;
+    align-items: center;
+    gap: ds.token("space-4");
+    block-size: 24px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: ds.token("radius-button");
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    font-weight: ds.token("weight-medium");
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+
+  #{ws.on("#{$libs}__shared-library-added")} {
+    padding-inline-start: 6px;
+    background: ds.token("status-success-bg");
+    color: ds.token("status-success-text");
+  }
+
+  #{ws.on("#{$libs}__tokens-source-label")} {
+    background: ds.token("accent-subtle");
+    color: ds.token("accent-text-strong");
+  }
+
+  // No connected library yet: a dashed slot with the way to add one.
+  #{ws.on("#{$libs}__shared-libraries-empty")} {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: ds.token("space-4");
+    margin: 0;
+    padding: ds.token("space-24") ds.token("space-16");
+    border: 1px dashed ds.token("border-strong");
+    border-radius: ds.token("radius-md");
+  }
+
+  #{ws.on("#{$libs}__empty-libraries-text")} {
+    font-family: ds.token("font-text");
+    font-size: ds.dense("body-size");
+    letter-spacing: 0;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("#{$libs}__go-to-shared-button")} {
+    padding: ds.token("space-4") ds.token("space-8");
+    border-radius: ds.token("radius-control");
+    font-family: ds.token("font-text");
+    font-size: ds.dense("body-size");
+    font-weight: ds.token("weight-semibold");
+    letter-spacing: 0;
+    color: ds.token("accent-default");
+
+    &:hover {
+      background: ds.token("accent-subtle");
+      text-decoration: none;
+    }
+
+    &:focus-visible {
+      @include ds.focus-ring;
+    }
+  }
+
+  // Empty lists, no match, loading, nothing to update.
+  #{ws.on("#{$libs}__section-list-empty")} {
+    gap: ds.token("space-8");
+    margin: 0;
+    padding: ds.token("space-16") 0 ds.token("space-24");
+    font-family: ds.token("font-text");
+    font-size: ds.dense("body-size");
+    line-height: 1.5;
+    letter-spacing: 0;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("main_ui_ds_product_empty_state__icon-wrapper")} {
+    border-radius: ds.token("radius-button");
+    background: ds.token("bg-subtle");
+  }
+
+  #{ws.on("main_ui_ds_product_empty_state__icon")} {
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("main_ui_ds_product_empty_state__text")} {
+    font-family: ds.token("font-text");
+    font-size: ds.dense("body-size");
+    letter-spacing: 0;
+    color: ds.token("text-secondary");
+  }
+
+  // A team without shared libraries: the note and the sample libraries in
+  // one left-aligned column.
+  #{ws.on("#{$libs}__sample-libraries-info")} {
+    align-items: flex-start;
+    justify-self: stretch;
+    margin: 0;
+    text-align: start;
+    font-family: ds.token("font-text");
+    font-size: ds.dense("body-size");
+    letter-spacing: 0;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("#{$libs}__sample-libraries-container")} {
+    gap: ds.token("space-8");
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    letter-spacing: 0;
+    text-align: start;
+    color: ds.token("text-secondary");
+  }
+
+  #{ws.on("#{$libs}__sample-library-item")} {
+    gap: ds.token("space-12");
+    margin: 0;
+    padding: 10px 10px 10px ds.token("space-16");
+    border: 1px solid ds.token("border-default");
+    border-radius: ds.token("radius-md");
+  }
+
+  :is(#{ws.on("#{$libs}__sample-library-button")}, #{ws.on("#{$libs}__item-update")}) {
+    flex: none;
+    inline-size: auto;
     min-inline-size: 0;
+    margin: 0;
+  }
+
+  // Updates: the changed assets under the library's row.
+  #{ws.on("#{$libs}__libraries-updates")} {
+    grid-column: 1 / -1;
+    gap: ds.token("space-16");
+    margin: ds.token("space-4") 0 0;
+  }
+
+  #{ws.on("#{$libs}__libraries-updates-item")} {
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    letter-spacing: 0;
+    color: ds.token("text-body");
+
+    #{ws.on("#{$libs}__item-name")} {
+      font-size: ds.dense("meta-size");
+      font-weight: ds.token("weight-regular");
+      color: ds.token("text-body");
+    }
+  }
+
+  #{ws.on("#{$libs}__name-block")} {
+    inline-size: auto;
+    min-inline-size: 0;
+  }
+
+  #{ws.on("#{$libs}__component-svg")} {
+    border: 1px solid ds.token("border-default");
+    border-radius: ds.token("radius-xs");
+    background: ds.token("bg-subtle");
+  }
+
+  #{ws.on("#{$libs}__libraries-updates-see-all")} {
+    grid-column: 1 / -1;
+    justify-self: start;
+    font-family: ds.token("font-text");
+    font-size: ds.dense("meta-size");
+    font-weight: ds.token("weight-semibold");
+    letter-spacing: 0;
+    color: ds.token("accent-default");
   }
 }
 
