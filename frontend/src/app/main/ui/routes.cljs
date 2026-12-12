@@ -17,6 +17,7 @@
    [app.main.repo :as rp]
    [app.main.router :as rt]
    [app.main.store :as st]
+   [app.main.ui.studio.address :as address]
    [app.util.storage :as storage]
    [beicon.v2.core :as rx]
    [cuerdas.core :as str]
@@ -266,7 +267,10 @@
         ;; Without a `screen` the token targets the app root; its params
         ;; (e.g. `template`) are forwarded to the dashboard or kept for
         ;; after login.
-        root?        (nil? (rt/get-query-param query-params :screen))
+        ;; Design Studio seam (STUDIO-SEAMS.md): an old `#/…` address that
+        ;; names no page is not the root; it ends on the not-found page.
+        root?        (and (nil? (rt/get-query-param query-params :screen))
+                          (not (address/unknown-legacy-address?)))
         match        (rt/match router token)]
     (if (some? match)
       (handle-sso-error-and-navigate match send-event-info? (rt/get-current-href))

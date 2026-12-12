@@ -97,6 +97,7 @@
    [frontend-tests.render-wasm.text-editor-apply-styles-test]
    [frontend-tests.render-wasm.text-editor-caret-color-test]
    [frontend-tests.router-test]
+   [frontend-tests.studio.address-test]
    [frontend-tests.studio.ai-access-test]
    [frontend-tests.studio.craft-rules-test]
    [frontend-tests.studio.dashboard-rules-test]
@@ -268,6 +269,7 @@
    'frontend-tests.render-wasm.text-editor-caret-color-test
    'frontend-tests.browser-history-test
    'frontend-tests.router-test
+   'frontend-tests.studio.address-test
    'frontend-tests.studio.ai-access-test
    'frontend-tests.studio.craft-rules-test
    'frontend-tests.studio.dashboard-rules-test

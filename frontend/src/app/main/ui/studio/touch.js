@@ -9,6 +9,8 @@
    - two fingers: drag pans, pinch zooms (sent to Penpot as the wheel events a trackpad sends)
    - one finger: stock (select, move, draw), after a hold in which a second finger
      turns the touch into a pan instead, so a pan never starts a selection or a move
+   - a tap with the text tool: the layer sends the release itself and repeats it until Penpot
+     has heard it (finishTextTap)
    - hand button at the top right of the canvas (touch devices only): one finger pans, taps do nothing;
      enabled by default until the user explicitly chooses editing */
 
@@ -131,7 +133,63 @@ export function start() {
       e.target.dispatchEvent(new PointerEvent('pointerdown', { ...init, button: 0, buttons: 1, pressure: e.pressure || 0.5 }));
     } finally { Element.prototype.setPointerCapture = capture; }
   }
-  function reset() { cancelAnimationFrame(raf); raf = 0; held = null; mode = 'idle'; stockId = null; last = null; touches.clear(); ignored.clear(); }
+  function reset() { cancelAnimationFrame(raf); raf = 0; held = null; cancelTextTap(); mode = 'idle'; stockId = null; last = null; touches.clear(); ignored.clear(); }
+  // ---- The release of a text tap.
+  // Penpot (data/workspace/drawing/box.cljs, handle-drawing) puts the new shape in its state at
+  // the press, then asks the snap worker for the closest snap point, and only when the worker has
+  // answered does it start to listen for the release. A release that comes before that answer is
+  // lost: the drawing stays open at zero size and no text box opens. Nothing in the page tells
+  // when the listener is there, so a fixed delay before the release is a race (it lost 3 of 8
+  // taps on a loaded machine). Instead:
+  // 1. wait until the drawing shows (DRAWING: Penpot took the press), at most DRAW_WAIT;
+  // 2. move one CSS pixel (inside Penpot's click-draw threshold), and release on the next frame;
+  // 3. watch the outcome: the drawing closes (the text editor opens) when the release was heard.
+  //    While it stays open, release again after UP_RETRY[n] ms. A spare release is an ordinary
+  //    mouse-up with nothing being dragged. After the last one, give up and leave the page alone:
+  //    the next tap starts here again, finds the drawing open and releases it.
+  // One tap at a time: a new text tap, or anything that resets the layer, ends the one before.
+  const DRAWING = CANVAS + ' .draw-area';
+  const DRAW_WAIT = 600, UP_RETRY = [300, 500, 1000, 1500];
+  let tapRaf = 0;
+  function cancelTextTap() { cancelAnimationFrame(tapRaf); tapRaf = 0; }
+  function sendUp(target, init) {
+    const up = new PointerEvent('pointerup', { ...init, button: 0, buttons: 0 });
+    // Penpot checks legacy `which`, which a constructed release leaves 0.
+    Object.defineProperty(up, 'which', { value: 1 });
+    // Penpot releases the pointer capture first thing; the finger is already up.
+    const releaseCapture = Element.prototype.releasePointerCapture;
+    Element.prototype.releasePointerCapture = function (id) { try { releaseCapture.call(this, id); } catch { /* finger already up */ } };
+    try { target.dispatchEvent(up); }
+    finally { Element.prototype.releasePointerCapture = releaseCapture; }
+  }
+  function finishTextTap(target, init) {
+    cancelTextTap();
+    const started = Date.now();
+    let seen = false, moved = false, ups = 0, lastUp = 0;
+    const next = () => { tapRaf = requestAnimationFrame(step); };
+    function step() {
+      tapRaf = 0;
+      if (!target.isConnected) return;
+      const now = Date.now(), drawing = !!document.querySelector(DRAWING);
+      seen = seen || drawing;
+      if (!moved) {
+        if (!drawing && now - started < DRAW_WAIT) return next();
+        moved = true;
+        target.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: init.clientX + 1, button: -1, buttons: 1, pressure: 0.5 }));
+        return next();
+      }
+      if (!ups) { ups = 1; lastUp = now; sendUp(target, init); return next(); }
+      // Heard: the drawing we saw is closed, or the editor is already there.
+      if ((seen && !drawing) || document.querySelector(TEXT_EDITOR)) return;
+      if (now - lastUp >= UP_RETRY[Math.min(ups, UP_RETRY.length) - 1]) {
+        // No drawing showed: there is nothing to release. Or every retry is spent: give up.
+        if (!drawing || ups > UP_RETRY.length) return;
+        ups++; lastUp = now; sendUp(target, init);
+      }
+      next();
+    }
+    next();
+  }
 
   function onDown(e) {
     // A real mouse/pen press ends the compatibility-click guard on hybrid iPads.
@@ -183,28 +241,8 @@ export function start() {
       const text = document.querySelector(TEXT_TOOL + '[aria-pressed="true"]');
       const target = held.target, init = pointer(e);
       release(); mode = 'idle'; stockId = null; touches.clear();
-      if (text) {
-        // Penpot starts the text-drawing subscription after the press. Give it
-        // a frame before release, while keeping the two-finger decision intact.
-        swallow(e, true);
-        setTimeout(() => {
-          if (!target.isConnected) return;
-          // The box-drawing stream initializes on a position sample after down.
-          // A changed sample initializes the drawing stream. Move one CSS
-          // pixel within Penpot's click-draw threshold, then release here.
-          target.dispatchEvent(new PointerEvent('pointermove', { ...init, clientX: init.clientX + 1, button: -1, buttons: 1, pressure: 0.5 }));
-          requestAnimationFrame(() => {
-            if (!target.isConnected) return;
-            const up = new PointerEvent('pointerup', { ...init, button: 0, buttons: 0 });
-            // Penpot checks legacy `which`, which a constructed release leaves 0.
-            Object.defineProperty(up, 'which', { value: 1 });
-            const releaseCapture = Element.prototype.releasePointerCapture;
-            Element.prototype.releasePointerCapture = function (id) { try { releaseCapture.call(this, id); } catch { /* finger already up */ } };
-            try { target.dispatchEvent(up); }
-            finally { Element.prototype.releasePointerCapture = releaseCapture; }
-          });
-        }, 0);
-      }
+      // The release of a text tap is ours to send: see finishTextTap.
+      if (text) { swallow(e, true); finishTextTap(target, init); }
       return; // other quick taps keep their original release
     }
     if (mode === 'gesture' && touches.has(id)) {
