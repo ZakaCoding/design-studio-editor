@@ -45,6 +45,17 @@
     (or (str/starts-with? hash "#/dashboard")
         (str/starts-with? hash "#/settings"))))
 
+(defn members-only-search?
+  "The same test on a query string (`location.search`): from Penpot 2.19 the
+  route is `?screen=<name>&…`, and the names of these pages start with
+  `dashboard-` or `settings-`."
+  [search]
+  (let [screen (some-> (re-find #"(?:^\?|&)screen=([^&#]*)" (str search)) second)]
+    (boolean
+     (and screen
+          (or (str/starts-with? screen "dashboard-")
+              (str/starts-with? screen "settings-"))))))
+
 (mf/defc silent*
   "Fallback of the widgets' own error boundary: a fault in a widget is
   reported like any other and never takes the editor down with it."
@@ -67,7 +78,8 @@
     (mf/with-effect [section authenticated? has-exception]
       (when (and (not authenticated?)
                  (or (members-only? section)
-                     (members-only-hash? (.-hash js/location))))
+                     (members-only-hash? (.-hash js/location))
+                     (members-only-search? (.-search js/location))))
         (let [sub (->> (rp/cmd! :get-profile)
                        (rx/subs! (fn [profile]
                                    (when-not (da/is-authenticated? profile)

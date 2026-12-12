@@ -26,6 +26,13 @@
   changelog, newsletter, tutorials and templates are not rendered."
   false)
 
+(def organizations?
+  "Penpot's organizations (teams grouped under an organization, managed in
+  Penpot's admin console). Not part of Design Studio (owner, 6 Dec 2026:
+  hide what belongs to neither the open-source editor nor Design Studio),
+  so its surfaces stay hidden."
+  false)
+
 (def terms-uri "/start/legal/terms")
 (def privacy-uri "/start/legal/privacy")
 (def contact-email "hello@zakacoding.dev")

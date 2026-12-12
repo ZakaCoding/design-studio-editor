@@ -372,7 +372,8 @@
      [:div {:class (stl/css :pane)}
       [:header {:class (stl/css :topbar)}
        [:a {:class (stl/css :lockup-link)
-            :href "#/"
+            ;; 2.19: query-string routes ("#/" was the 2.18 form)
+            :href "?screen=auth-login"
             :aria-label "Design Studio"}
         [:> logo* {}]]
        [:> lang-switch* {:locale locale}]]

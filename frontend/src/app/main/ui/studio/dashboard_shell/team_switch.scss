@@ -135,7 +135,7 @@
   }
 
   // The personal space: the orange tile, as in the field.
-  #{ws.on("main_ui_dashboard_sidebar__penpot-icon")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__penpot-icon")} {
     flex: none;
     inline-size: 20px;
     block-size: 20px;
@@ -147,21 +147,21 @@
     }
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__team-picture")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-picture")} {
     flex: none;
     inline-size: 20px;
     block-size: 20px;
     border-radius: 6px;
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__team-text")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-text")} {
     @include ds.truncate;
 
     flex: 1 1 auto;
     min-inline-size: 0;
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__tick-icon")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__tick-icon")} {
     flex: none;
     inline-size: 16px;
     block-size: 16px;
@@ -169,7 +169,7 @@
   }
 
   // "Create new team": a quiet + tile.
-  #{ws.on("main_ui_dashboard_sidebar__icon-wrapper")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__icon-wrapper")} {
     flex: none;
     display: grid;
     place-items: center;
@@ -185,22 +185,22 @@
     }
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__team-separator")},
-  #{ws.on("main_ui_dashboard_sidebar__team-option-separator")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-separator")},
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__team-option-separator")} {
     block-size: 0;
     margin: ds.token("space-4") 6px;
     border: 0;
     border-block-start: 1px solid ds.token("border-default");
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__organization-section-label")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__organization-section-label")} {
     @include ds.type("label");
 
     padding: 10px 10px 6px;
     color: ds.token("text-secondary");
   }
 
-  #{ws.on("main_ui_dashboard_sidebar__warning")} {
+  #{ws.on("main_ui_studio_dashboard_shell_team_menus__warning")} {
     color: ds.token("status-danger-text");
 
     &:hover,

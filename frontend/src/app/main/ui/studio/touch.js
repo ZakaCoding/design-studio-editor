@@ -255,8 +255,10 @@ export function start() {
     editor.focus({ preventScroll: true });
   }
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0v0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
+  // The workspace route: in the hash up to Penpot 2.18 ("#/workspace?…"), in the query from 2.19 ("?screen=workspace&…").
+  const inWorkspace = () => /^#\/workspace/.test(location.hash) || new URLSearchParams(location.search).get('screen') === 'workspace';
   function place() {
-    const canvas = touchDevice() && /^#\/workspace/.test(location.hash) ? document.querySelector(CANVAS) : null;
+    const canvas = touchDevice() && inWorkspace() ? document.querySelector(CANVAS) : null;
     if (!canvas) {
       if (button) { button.remove(); button = null; }
       if (keyboard) { keyboard.remove(); keyboard = null; }
@@ -347,7 +349,9 @@ export function start() {
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; try { place(); } catch { /* never break the editor */ } }); } };
   const start = () => {
     queue(); new MutationObserver(queue).observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('hashchange', queue); window.addEventListener('resize', queue);
+    // A route change is a hash change (2.18) or a history call (2.19); the latter fires no event, but the body
+    // observer above sees the page it brings. popstate covers back and forward.
+    window.addEventListener('hashchange', queue); window.addEventListener('popstate', queue); window.addEventListener('resize', queue);
     window.visualViewport?.addEventListener('resize', queue); window.visualViewport?.addEventListener('scroll', queue);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

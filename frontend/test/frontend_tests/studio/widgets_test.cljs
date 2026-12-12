@@ -20,3 +20,18 @@
     (t/is (not (widgets/members-only-hash? "#/auth/login")))
     (t/is (not (widgets/members-only-hash? "")))
     (t/is (not (widgets/members-only-hash? nil)))))
+
+(t/deftest members-only-search
+  (t/testing "dashboard and settings screens of the query-string routes (2.19)"
+    (t/is (widgets/members-only-search? "?screen=dashboard-recent&team-id=4947ad8d-2927-8038-8008-f34a7fc00000"))
+    (t/is (widgets/members-only-search? "?team-id=1&screen=dashboard-files"))
+    (t/is (widgets/members-only-search? "?screen=settings-profile")))
+  (t/testing "every other screen, and no screen"
+    (t/is (not (widgets/members-only-search? "?screen=workspace&file-id=2")))
+    (t/is (not (widgets/members-only-search? "?screen=viewer&file-id=1")))
+    (t/is (not (widgets/members-only-search? "?screen=auth-login")))
+    (t/is (not (widgets/members-only-search? "?open-editor=1")))
+    (t/is (not (widgets/members-only-search? "?myscreen=dashboard-recent")))
+    (t/is (not (widgets/members-only-search? "")))
+    (t/is (not (widgets/members-only-search? nil)))))
+

@@ -2,12 +2,13 @@
 ;; License, v. 2.0. If a copy of the MPL was not distributed with this
 ;; file, You can obtain one at http://mozilla.org/MPL/2.0/.
 ;;
-;; Copyright (c) KALEIDOS INC Sucursal en España SL
+;; Copyright (c) KALEIDOS SUBSIDIARY SL
 
 (ns app.main.ui.auth.login
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.logging :as log]
+   [app.common.math :as math]
    [app.common.schema :as sm]
    [app.config :as cf]
    [app.main.data.auth :as da]
@@ -64,7 +65,7 @@
 
 (def ^:private schema:login-form
   [:map {:title "LoginForm"}
-   [:email [::sm/email {:error/code "errors.invalid-email"}]]
+   [:email [::sm/email {:error/fn #(tr "errors.invalid-email")}]]
    [:password {:optional true} [:string {:min 1}]]
    [:invitation-token {:optional true}
     [:string {:min 1}]]])
@@ -112,6 +113,10 @@
                    (= :account-without-password (:code cause)))
               (reset! error (tr "errors.wrong-credentials"))
 
+              (and (= :rate-limit (:type cause))
+                   (= :account-locked (:code cause)))
+              (let [minutes (max 1 (int (math/ceil (/ (:ttl cause) 60))))]
+                (reset! error (tr "errors.account-locked" minutes)))
               ;; Design Studio: a 429 (the backend's own limit, or a proxy's
               ;; plain-text one, see main/repo.cljs) only picks the message.
               (or (= :rate-limit (:type cause))

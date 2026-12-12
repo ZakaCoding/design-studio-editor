@@ -12,3 +12,7 @@ images/favicon.svg
 
 # WP5: fonts of the Design Studio auth screens (OFL, licences next to them)
 fonts/studio/*
+
+# 2.19: the CSP script hashes are those of our own index.html (brand head
+# tags, the Craft loader tag), so the file differs from the official one.
+/etc/nginx/csp-script-hashes.txt
