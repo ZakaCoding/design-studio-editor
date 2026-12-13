@@ -11,7 +11,8 @@
    [app.plugins.export-guard :as eguard]
    [app.render-wasm.api :as wasm.api]
    [cljs.test :as t :include-macros true]
-   [clojure.string :as str]))
+   [clojure.string :as str]
+   [frontend-tests.helpers.mock :as mock]))
 
 (def ^:private id (uuid/next))
 
@@ -65,7 +66,7 @@
                 wasm.api/render-shape-pixels (fn [& _] (swap! calls inc) bytes)
                 wasm.api/render-shape-svg    (fn [& _] (swap! calls inc) bytes)
                 wasm.api/render-shape-pdf    (fn [& _] (swap! calls inc) bytes)
-                st/emit!                     (fn [& _] nil)]
+                st/emit!                     (mock/stub (fn [& _] nil))]
     (f)))
 
 (defn- settle
