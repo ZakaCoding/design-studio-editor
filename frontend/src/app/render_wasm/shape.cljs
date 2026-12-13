@@ -342,7 +342,12 @@
         (->> (rx/from shape-changes)
              (rx/mapcat (fn [[shape-id props]] (process-shape! (get objects shape-id) props)))
              (rx/reduce conj [])
-             (rx/subs! (fn [_] (api/request-render "set-wasm-attrs"))))))))
+             ;; Design Studio seam (STUDIO-SEAMS.md): the render after a commit
+             ;; never clears the canvas first. The renderer already keeps the
+             ;; last frame when the commit touched a shape it draws
+             ;; (`rebuild_touched_tiles`); this asks for the same when the
+             ;; commit changed nothing it draws (a name, plugin data).
+             (rx/subs! (fn [_] (api/request-render-preserving-target "set-wasm-attrs"))))))))
 
 ;; `conj` empty set initialization
 (def conj* (fnil conj (d/ordered-set)))

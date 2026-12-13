@@ -142,6 +142,7 @@ upstream issue or PR when the change is a fix we also propose; otherwise `-`.
 | `frontend/src/app/main/ui/workspace/sidebar/versions.cljs` | P4-A: the version-limit note names hello@zakacoding.dev instead of support@penpot.app | - | P4-A |
 | `frontend/src/app/main/ui/workspace/plugins.cljs` | P4-A: the plugins manager's links to Penpot's plugin hub ("Discover more plugins", "Plugins List") are behind `studio.brand/penpot-community?` (false) | - | P4-A |
 | `frontend/src/app/main/ui/routes.cljs` | ds.2 (12 Dec 2026): in `on-query-navigate`, an address without `screen` is the application root only when `studio.address/unknown-legacy-address?` says no. An old `#/…` address that names no page (upstream 2.19 read it as the root and opened the home page) ends on the not-found page for a member and on the sign-in page for a visitor, as up to 2.18. One require, one condition | - | ds.2 |
+| `frontend/src/app/render_wasm/shape.cljs` | MCP repaint (13 Dec 2026): `process-shape-changes!` asks for the render after a commit with `request-render-preserving-target` instead of `request-render` (one call). A commit that touched a drawn shape already kept the last frame (`rebuild_touched_tiles` in render-wasm sets the same flag); this covers the commit that changed nothing the renderer draws (a name, plugin data), which went through `reset_canvas` | - | MCP repaint |
 <!-- seams:end -->
 
 ## Mount points (F3)
