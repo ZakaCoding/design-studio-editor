@@ -161,3 +161,112 @@ test("findShapes — excludes the root shape itself from the results", () => {
 
     assert.ok(!result.includes(root as any));
 });
+
+// ---------------------------------------------------------------------------
+// exportImage: bitmap size cap (Design Studio)
+// ---------------------------------------------------------------------------
+
+function makeShape(
+    bounds: { x: number; y: number; width: number; height: number },
+    extra: Record<string, unknown> = {}
+) {
+    const exports: any[] = [];
+    const shape: any = {
+        type: "rectangle",
+        parent: {},
+        bounds,
+        export: async (config: any) => {
+            exports.push(config);
+            return new Uint8Array([1, 2, 3]);
+        },
+        ...extra,
+    };
+    return { shape, exports };
+}
+
+test("exportScale — keeps scale 1 for a bitmap that fits and never enlarges", () => {
+    assert.equal(PenpotUtils.exportScale(100, 50), 1);
+    assert.equal(PenpotUtils.exportScale(2048, 2048), 1);
+    assert.equal(PenpotUtils.exportScale(0, 0), 1);
+    assert.equal(PenpotUtils.exportScale(NaN, 10), 1);
+    assert.equal(PenpotUtils.exportScale(5000, 10, 0), 1);
+});
+
+test("exportScale — the longest side of a larger bitmap ends within the limit", () => {
+    for (const [width, height] of [
+        [2049, 10],
+        [4096, 1024],
+        [1440, 12000],
+        [8192, 8192],
+        [100000, 3],
+        [3333.3, 7777.7],
+    ]) {
+        const scale = PenpotUtils.exportScale(width, height);
+        assert.ok(scale > 0 && scale < 1, `scale ${scale}`);
+        assert.ok(Math.ceil(Math.max(width, height) * scale) <= PenpotUtils.MAX_EXPORT_SIDE, `${width}x${height}`);
+    }
+    assert.equal(PenpotUtils.exportScale(4096, 1024), 0.5);
+    assert.equal(PenpotUtils.exportScale(1000, 500, 100), 0.1);
+});
+
+test("exportBounds — a clipping board counts alone, an unclipped one includes its children", () => {
+    const child = makeShape({ x: 900, y: 0, width: 400, height: 100 }).shape;
+    const clipped = makeShape(
+        { x: 0, y: 0, width: 1000, height: 500 },
+        { type: "board", clipContent: true, children: [child] }
+    ).shape;
+    const open = makeShape(
+        { x: 0, y: 0, width: 1000, height: 500 },
+        { type: "board", clipContent: false, children: [child] }
+    ).shape;
+    assert.deepEqual(PenpotUtils.exportBounds(clipped), { x: 0, y: 0, width: 1000, height: 500 });
+    assert.deepEqual(PenpotUtils.exportBounds(open), { x: 0, y: 0, width: 1300, height: 500 });
+});
+
+test("exportBounds — the page root is the union of its children, null when empty", () => {
+    const a = makeShape({ x: -100, y: 0, width: 200, height: 100 }).shape;
+    const b = makeShape({ x: 5000, y: 3000, width: 1000, height: 1000 }).shape;
+    const root = makeShape({ x: 0, y: 0, width: 0.01, height: 0.01 }, { parent: null, children: [a, b] }).shape;
+    const empty = makeShape({ x: 0, y: 0, width: 0.01, height: 0.01 }, { parent: null, children: [] }).shape;
+    assert.deepEqual(PenpotUtils.exportBounds(root), { x: -100, y: 0, width: 6100, height: 4000 });
+    assert.equal(PenpotUtils.exportBounds(empty), null);
+});
+
+test("exportBounds — a text counts with its text bounds", () => {
+    const text = makeShape(
+        { x: 0, y: 0, width: 10, height: 10 },
+        { type: "text", textBounds: { x: 0, y: 0, width: 300, height: 40 } }
+    ).shape;
+    assert.deepEqual(PenpotUtils.exportBounds(text), { x: 0, y: 0, width: 300, height: 40 });
+});
+
+test("exportImage — a small shape is exported at scale 1", async () => {
+    const { shape, exports } = makeShape({ x: 0, y: 0, width: 800, height: 600 });
+    const bytes = await PenpotUtils.exportImage(shape, "shape", false);
+    assert.deepEqual(exports, [{ type: "png" }]);
+    assert.deepEqual(bytes, new Uint8Array([1, 2, 3]));
+});
+
+test("exportImage — a large shape is scaled down to the cap", async () => {
+    const { shape, exports } = makeShape({ x: 0, y: 0, width: 8192, height: 4096 });
+    await PenpotUtils.exportImage(shape, "shape", false);
+    assert.deepEqual(exports, [{ type: "png", scale: 0.25 }]);
+});
+
+test("exportImage — the cap is a parameter", async () => {
+    const { shape, exports } = makeShape({ x: 0, y: 0, width: 8192, height: 4096 });
+    await PenpotUtils.exportImage(shape, "shape", false, 4096);
+    assert.deepEqual(exports, [{ type: "png", scale: 0.5 }]);
+});
+
+test("exportImage — SVG exports are not scaled", async () => {
+    const { shape, exports } = makeShape({ x: 0, y: 0, width: 8192, height: 4096 });
+    await PenpotUtils.exportImage(shape, "shape", true);
+    assert.deepEqual(exports, [{ type: "svg" }]);
+});
+
+test("exportImage — an empty page is exported as it was before", async () => {
+    const { shape, exports } = makeShape({ x: 0, y: 0, width: 0.01, height: 0.01 }, { parent: null, children: [] });
+    await PenpotUtils.exportImage(shape, "shape", false);
+    assert.deepEqual(exports, [{ type: "png" }]);
+});
