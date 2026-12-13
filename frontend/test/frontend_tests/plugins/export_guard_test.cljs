@@ -78,19 +78,19 @@
 (t/deftest handles-and-exporter-split-the-exports
   (let [calls (atom 0)]
     (with-renderer
-     {:ready? true :target :exporter :calls calls}
-     (fn []
-       (t/is (false? (eguard/handles? true id {:type :png :scale 1})))
-       (t/is (true? (eguard/exporter? true id {:type :png :scale 1})))
-       (t/is (true? (eguard/handles? true id {:type :svg :scale 1})))
-       (t/is (false? (eguard/exporter? true id {:type :svg :scale 1})))
-       (t/is (false? (eguard/handles? false id {:type :png :scale 1})))
-       (t/is (false? (eguard/exporter? false id {:type :png :scale 1})))))
+      {:ready? true :target :exporter :calls calls}
+      (fn []
+        (t/is (false? (eguard/handles? true id {:type :png :scale 1})))
+        (t/is (true? (eguard/exporter? true id {:type :png :scale 1})))
+        (t/is (true? (eguard/handles? true id {:type :svg :scale 1})))
+        (t/is (false? (eguard/exporter? true id {:type :svg :scale 1})))
+        (t/is (false? (eguard/handles? false id {:type :png :scale 1})))
+        (t/is (false? (eguard/exporter? false id {:type :png :scale 1})))))
     (with-renderer
-     {:ready? false :target nil :calls calls}
-     (fn []
-       (t/is (true? (eguard/handles? true id {:type :png :scale 1})))
-       (t/is (false? (eguard/exporter? true id {:type :png :scale 1})))))
+      {:ready? false :target nil :calls calls}
+      (fn []
+        (t/is (true? (eguard/handles? true id {:type :png :scale 1})))
+        (t/is (false? (eguard/exporter? true id {:type :png :scale 1})))))
     (t/is (zero? @calls))))
 
 (t/deftest export-resolves-with-the-rendered-bytes
@@ -98,8 +98,8 @@
     (let [calls (atom 0)
           bytes (js/Uint8Array. #js [137 80 78 71])
           p     (with-renderer
-                 {:ready? true :target :client :bytes bytes :calls calls}
-                 #(eguard/export "plugin" id {:type :png :scale 1}))]
+                  {:ready? true :target :client :bytes bytes :calls calls}
+                  #(eguard/export "plugin" id {:type :png :scale 1}))]
       (.then (settle p)
              (fn [result]
                (t/is (= [:ok bytes] result))
@@ -111,12 +111,12 @@
     (let [calls (atom 0)
           ;; the renderer says it is ready and then draws nothing
           p1    (with-renderer
-                 {:ready? true :target :client :bytes nil :calls calls}
-                 #(eguard/export "plugin" id {:type :png :scale 1}))
+                  {:ready? true :target :client :bytes nil :calls calls}
+                  #(eguard/export "plugin" id {:type :png :scale 1}))
           ;; the renderer is lost or rebuilding: nothing is drawn at all
           p2    (with-renderer
-                 {:ready? false :target nil :bytes nil :calls calls}
-                 #(eguard/export "plugin" id {:type :svg :scale 1}))]
+                  {:ready? false :target nil :bytes nil :calls calls}
+                  #(eguard/export "plugin" id {:type :svg :scale 1}))]
       (.then (js/Promise.all #js [(settle p1) (settle p2)])
              (fn [results]
                (doseq [[status message] results]
@@ -129,8 +129,8 @@
   (t/async done
     (let [calls (atom 0)
           p     (with-renderer
-                 {:ready? true :target :too-large :calls calls}
-                 #(eguard/export "plugin" id {:type :png :scale 4}))]
+                  {:ready? true :target :too-large :calls calls}
+                  #(eguard/export "plugin" id {:type :png :scale 4}))]
       (.then (settle p)
              (fn [[status message]]
                (t/is (= :error status))
