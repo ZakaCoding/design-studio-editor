@@ -53,6 +53,7 @@
    [app.main.features :as features]
    [app.main.repo :as rp]
    [app.main.store :as st]
+   [app.plugins.export-guard :as eguard]
    [app.plugins.exports :as exports]
    [app.plugins.fills :as fills]
    [app.plugins.flex :as flex]
@@ -1648,11 +1649,19 @@
                  (not (r/check-permission plugin-id "content:read"))
                  (u/not-valid plugin-id :export "Plugin doesn't have 'content:read' permission")
 
+                 ;; Design Studio seam (STUDIO-SEAMS.md): a browser export is
+                 ;; size-checked and never answers with a "null" blob.
+                 (eguard/handles? (features/active-feature? @st/state "render-wasm/v1") id value)
+                 (eguard/export plugin-id id value)
+
                  :else
                  (let [export-type (:type value :png)
                        wasm-enabled? (features/active-feature? @st/state "render-wasm/v1")]
                    (if (and wasm-enabled?
-                            (contains? #{:jpeg :webp :png :pdf :svg} export-type))
+                            (contains? #{:jpeg :webp :png :pdf :svg} export-type)
+                            ;; Design Studio seam (STUDIO-SEAMS.md): a bitmap over
+                            ;; the renderer's limit goes to the exporter below.
+                            (not (eguard/exporter? wasm-enabled? id value)))
                      ;; Render in the browser with render-wasm.
                      (let [export {:file-id   file-id
                                    :page-id   page-id

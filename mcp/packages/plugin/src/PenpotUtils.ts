@@ -420,6 +420,68 @@ export class PenpotUtils {
     }
 
     /**
+     * Longest side, in pixels, of a bitmap that `exportImage` renders (Design Studio).
+     *
+     * The bitmap is rendered in the WebGL context of the open editor tab, whose export
+     * surfaces are allocated at the full size of the bitmap. An agent exports to look at
+     * a design, so a larger shape is scaled down instead of being rendered at full size.
+     */
+    public static readonly MAX_EXPORT_SIDE = 2048;
+
+    /**
+     * Estimates the area a shape export covers, in design pixels: the shape's bounds, joined with
+     * the bounds of its descendants where they are not clipped (the page root, groups and boards
+     * that do not clip their content). Shadows, blurs and strokes that reach outside are not counted.
+     *
+     * @param shape - The shape to measure
+     * @returns The bounds, or null if nothing can be measured (e.g. an empty page)
+     */
+    public static exportBounds(shape: Shape): Bounds | null {
+        const own = shape.parent ? this.getBounds(shape) : null; // the page root has no area of its own
+        const clips = "clipContent" in shape && (shape as Board).clipContent === true;
+        const children: Shape[] = !clips && "children" in shape && shape.children ? shape.children : [];
+
+        let left = Infinity;
+        let top = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+        for (const bounds of [own, ...children.map((child) => this.exportBounds(child))]) {
+            if (
+                !bounds ||
+                ![bounds.x, bounds.y, bounds.width, bounds.height].every((value) => Number.isFinite(value))
+            ) {
+                continue;
+            }
+            left = Math.min(left, bounds.x);
+            top = Math.min(top, bounds.y);
+            right = Math.max(right, bounds.x + bounds.width);
+            bottom = Math.max(bottom, bounds.y + bounds.height);
+        }
+        if (left > right || top > bottom) {
+            return null;
+        }
+        return { x: left, y: top, width: right - left, height: bottom - top };
+    }
+
+    /**
+     * Computes the export scale that keeps the longest side of a bitmap within a limit.
+     * Never enlarges: the result is 1 for anything that already fits or cannot be measured.
+     *
+     * @param width - Width of the exported area in design pixels
+     * @param height - Height of the exported area in design pixels
+     * @param maxSide - Longest allowed side of the bitmap in pixels
+     * @returns A scale in (0, 1]
+     */
+    public static exportScale(width: number, height: number, maxSide: number = PenpotUtils.MAX_EXPORT_SIDE): number {
+        const longest = Math.max(width, height);
+        if (!Number.isFinite(longest) || !Number.isFinite(maxSide) || maxSide <= 0 || longest <= maxSide) {
+            return 1;
+        }
+        // rounded down, so that the rounded-up bitmap side stays within the limit
+        return Math.max(Math.floor((maxSide / longest) * 10000) / 10000, 0.0001);
+    }
+
+    /**
      * Exports the given shape (or its fill) to BASE64 image data.
      *
      * This function is used internally by the ExportImageTool in the MCP server.
@@ -428,11 +490,18 @@ export class PenpotUtils {
      * @param mode - Either "shape" (to export the entire shape, including descendants) or "fill"
      *    to export the shape's raw fill image data
      * @param asSVG - Whether to export as SVG rather than as a pixel image (only supported for mode "shape")
+     * @param maxSide - Longest side of an exported PNG in pixels; a larger shape is scaled down (see
+     *    `MAX_EXPORT_SIDE`). SVG and fill exports are not affected.
      * @returns A byte array containing the exported image data.
      *   - For mode="shape", it will be PNG or SVG data depending on the value of `asSVG`.
      *   - For mode="fill", it will be whatever format the fill image is stored in.
      */
-    public static async exportImage(shape: Shape, mode: "shape" | "fill", asSVG: boolean): Promise<Uint8Array> {
+    public static async exportImage(
+        shape: Shape,
+        mode: "shape" | "fill",
+        asSVG: boolean,
+        maxSide: number = PenpotUtils.MAX_EXPORT_SIDE
+    ): Promise<Uint8Array> {
         // Updates are asynchronous in Penpot, so wait a tick to ensure any pending updates are applied before export.
         // The constant wait time is a temporary workardound until a better solution for penpot/penpot-mcp#27
         // is implemented.
@@ -440,7 +509,12 @@ export class PenpotUtils {
         // Perform export
         switch (mode) {
             case "shape":
-                return shape.export({ type: asSVG ? "svg" : "png" });
+                if (asSVG) {
+                    return shape.export({ type: "svg" });
+                }
+                const bounds = this.exportBounds(shape);
+                const scale = bounds ? this.exportScale(bounds.width, bounds.height, maxSide) : 1;
+                return shape.export(scale < 1 ? { type: "png", scale } : { type: "png" });
             case "fill":
                 if (asSVG) {
                     throw new Error("Image fills cannot be exported as SVG");
