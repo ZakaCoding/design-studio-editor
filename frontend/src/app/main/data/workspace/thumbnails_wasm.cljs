@@ -24,6 +24,7 @@
    [app.main.data.workspace.thumbnails :as dwt]
    [app.main.repo :as rp]
    [app.main.store :as st]
+   [app.main.ui.studio.canvas.thumbnail :as ds.thumbnail]
    [app.render-wasm.api :as wasm.api]
    [app.util.timers :as timers]
    [app.util.webapi :as wapi]
@@ -67,7 +68,7 @@
                     (let [{ext-w :width ext-h :height} (wasm.api/get-shape-extrect frame-id)
                           {sel-w :width sel-h :height} (:selrect frame)
                           max-size (mth/max (or ext-w sel-w) (or ext-h sel-h))
-                          scale (mth/max 1 (/ target-size max-size))
+                          scale (ds.thumbnail/cap (mth/max 1 (/ target-size max-size)) max-size)
                           ;; Thumbnails are always PNG: they need the alpha
                           ;; channel and are consumed as a `image/png` data uri.
                           png-bytes (wasm.api/render-shape-pixels frame-id scale :png)]

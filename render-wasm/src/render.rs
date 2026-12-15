@@ -2725,6 +2725,14 @@ impl RenderState {
     ) -> Result<(Vec<u8>, i32, i32)> {
         let target_surface = SurfaceId::Export;
 
+        // DS: refuse an export over the surface limit here, before any
+        // workspace state is set aside (an early return further down would
+        // leave it set aside).
+        let limit = get_gpu_state().max_surface_size();
+        if let Some(shape) = tree.get(id) {
+            surfaces::export_surface_size(scale, shape.extrect(tree, scale), limit)?;
+        }
+
         // `render_shape_pixels` is used by the workspace to render thumbnails using the
         // same WASM renderer instance. It must not leak any state into the main
         // viewport renderer (tile cache, atlas, focus mode, render context, etc.).
@@ -2766,7 +2774,25 @@ impl RenderState {
             let margins = self.surfaces.margins;
             extrect.offset((margins.width as f32 / scale, margins.height as f32 / scale));
 
-            self.surfaces.resize_export_surface(scale, extrect);
+            // DS: an export whose surfaces cannot be created is an error;
+            // upstream drew into the previous surface and returned its image.
+            // The workspace state set aside above goes back first.
+            let resized = self.surfaces.resize_export_surface(scale, extrect, limit);
+            if let Err(error) = resized {
+                self.focus_mode = saved_focus_mode;
+                self.export_context = saved_export_context;
+                self.render_area = saved_render_area;
+                self.render_area_with_margins = saved_render_area_with_margins;
+                self.current_tile = saved_current_tile;
+                self.pending_nodes = saved_pending_nodes;
+                self.nested_fills = saved_nested_fills;
+                self.nested_blurs = saved_nested_blurs;
+                self.nested_shadows = saved_nested_shadows;
+                self.masked_group_reach = saved_masked_group_reach;
+                self.ignore_nested_blurs = saved_ignore_nested_blurs;
+                self.preview_mode = saved_preview_mode;
+                return Err(error);
+            }
             self.render_area = extrect;
             self.render_area_with_margins = extrect;
             self.surfaces.update_render_context(extrect, scale);
@@ -2804,6 +2830,14 @@ impl RenderState {
             )
             .unwrap_or_else(|| panic!("{format:?} encode failed"));
         let skia::ISize { width, height } = image.dimensions();
+
+        // DS: give the export's surfaces back before the workspace draws again,
+        // and let the context drop the textures (they would otherwise stay in
+        // Skia's cache for reuse).
+        drop(image);
+        if self.surfaces.release_export_surfaces() {
+            get_gpu_state().context.free_gpu_resources();
+        }
 
         // Restore the workspace render state.
         self.focus_mode = saved_focus_mode;
