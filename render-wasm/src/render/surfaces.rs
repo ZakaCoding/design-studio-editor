@@ -1673,7 +1673,9 @@ pub fn export_surface_size(scale: f32, rect: skia::Rect, max_side: i32) -> Resul
     let width = (scale * rect.width()).ceil();
     let height = (scale * rect.height()).ceil();
     if !width.is_finite() || !height.is_finite() {
-        return Err(Error::RecoverableError("Export size is not finite".to_string()));
+        return Err(Error::RecoverableError(
+            "Export size is not finite".to_string(),
+        ));
     }
     if width > max_side as f32 || height > max_side as f32 {
         return Err(Error::RecoverableError(format!(
