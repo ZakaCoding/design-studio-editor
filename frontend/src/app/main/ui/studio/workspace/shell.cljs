@@ -29,6 +29,7 @@
    [app.main.data.workspace :as dw]
    [app.main.refs :as refs]
    [app.main.store :as st]
+   [app.main.ui.studio.canvas.health :as canvas-health]
    [app.main.ui.studio.craft.dock :refer [craft-toggle*]]
    [app.main.ui.studio.craft.state :as craft-state]
    [app.main.ui.studio.guard :refer [guard*]]
@@ -151,6 +152,10 @@
                :pageId page-id
                :layout layout
                :widthClass width-class})]
+
+    ;; Canvas health counts (track 1e); once per tab, see the namespace.
+    (mf/with-effect []
+      (canvas-health/install!))
 
     (mf/with-effect []
       (apply-chrome!)
