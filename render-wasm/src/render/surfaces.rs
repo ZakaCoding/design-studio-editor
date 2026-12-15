@@ -515,6 +515,9 @@ pub struct Surfaces {
     // Tracks which surfaces have content (dirty flag bitmask)
     dirty_surfaces: u32,
     extra_tile_dims: skia::ISize,
+    // DS: the size the per-shape surfaces start with; `release_export_surfaces`
+    // returns to it after an export grew them.
+    base_extra_tile_dims: skia::ISize,
     dpr: f32,
 }
 
@@ -592,6 +595,7 @@ impl Surfaces {
             margins,
             dirty_surfaces: 0,
             extra_tile_dims,
+            base_extra_tile_dims: extra_tile_dims,
             dpr: 1.0,
         })
     }
@@ -1577,59 +1581,126 @@ impl Surfaces {
         self.tiles.gc();
     }
 
-    pub fn resize_export_surface(&mut self, scale: f32, rect: skia::Rect) {
-        let target_w = (scale * rect.width()).ceil() as i32;
-        let target_h = (scale * rect.height()).ceil() as i32;
+    /// DS: fallible since 15 Dec 2026. Upstream kept the previous surfaces when
+    /// one could not be created, so an export that did not fit drew into (and
+    /// returned) a surface of another size with the previous export's pixels.
+    pub fn resize_export_surface(
+        &mut self,
+        scale: f32,
+        rect: skia::Rect,
+        max_side: i32,
+    ) -> Result<()> {
+        let (target_w, target_h) = export_surface_size(scale, rect, max_side)?;
 
         let max_w = i32::max(self.extra_tile_dims.width, target_w);
         let max_h = i32::max(self.extra_tile_dims.height, target_h);
 
         if max_w > self.extra_tile_dims.width || max_h > self.extra_tile_dims.height {
-            self.extra_tile_dims = skia::ISize::new(max_w, max_h);
-
-            if let Some(surface) = self
-                .drop_shadows
-                .new_surface_with_dimensions((max_w, max_h))
-            {
-                self.drop_shadows = surface;
-            }
-
-            if let Some(surface) = self
-                .inner_shadows
-                .new_surface_with_dimensions((max_w, max_h))
-            {
-                self.inner_shadows = surface;
-            }
-
-            if let Some(surface) = self
-                .text_drop_shadows
-                .new_surface_with_dimensions((max_w, max_h))
-            {
-                self.text_drop_shadows = surface;
-            }
-
-            if let Some(surface) = self
-                .shape_strokes
-                .new_surface_with_dimensions((max_w, max_h))
-            {
-                self.shape_strokes = surface;
-            }
-
-            if let Some(surface) = self
-                .shape_strokes
-                .new_surface_with_dimensions((max_w, max_h))
-            {
-                self.shape_fills = surface;
-            }
+            self.resize_shape_surfaces(skia::ISize::new(max_w, max_h))?;
         }
 
-        if let Some(surface) = self
+        self.export = self
             .export
             .new_surface_with_dimensions((target_w, target_h))
-        {
+            .ok_or_else(|| export_surface_error(target_w, target_h))?;
+        Ok(())
+    }
+
+    /// The five per-shape surfaces an export draws through, all at `dims`.
+    /// Either all five are replaced or none is.
+    fn resize_shape_surfaces(&mut self, dims: skia::ISize) -> Result<()> {
+        let size = (dims.width, dims.height);
+        let failed = || export_surface_error(dims.width, dims.height);
+        let drop_shadows = self
+            .drop_shadows
+            .new_surface_with_dimensions(size)
+            .ok_or_else(failed)?;
+        let inner_shadows = self
+            .inner_shadows
+            .new_surface_with_dimensions(size)
+            .ok_or_else(failed)?;
+        let text_drop_shadows = self
+            .text_drop_shadows
+            .new_surface_with_dimensions(size)
+            .ok_or_else(failed)?;
+        let shape_strokes = self
+            .shape_strokes
+            .new_surface_with_dimensions(size)
+            .ok_or_else(failed)?;
+        let shape_fills = self
+            .shape_fills
+            .new_surface_with_dimensions(size)
+            .ok_or_else(failed)?;
+
+        self.drop_shadows = drop_shadows;
+        self.inner_shadows = inner_shadows;
+        self.text_drop_shadows = text_drop_shadows;
+        self.shape_strokes = shape_strokes;
+        self.shape_fills = shape_fills;
+        self.extra_tile_dims = dims;
+        Ok(())
+    }
+
+    /// DS: gives back what an export took. Upstream only ever grew the five
+    /// per-shape surfaces (to the largest export or thumbnail drawn so far) and
+    /// kept the export surface at the size of the last export, for as long as
+    /// the tab lived. Returns true when anything was released, so the caller
+    /// can ask the GPU context to drop the freed textures.
+    pub fn release_export_surfaces(&mut self) -> bool {
+        let base = self.base_extra_tile_dims;
+        let export = skia::ISize::new(self.export.width(), self.export.height());
+        let (shape_surfaces, export) = export_release_plan(self.extra_tile_dims, base, export);
+        if shape_surfaces {
+            // On failure the larger surfaces stay: they still work.
+            let _ = self.resize_shape_surfaces(base);
+        }
+        let smallest = if export {
+            self.export.new_surface_with_dimensions((1, 1))
+        } else {
+            None
+        };
+        if let Some(surface) = smallest {
             self.export = surface;
         }
+        shape_surfaces || export
     }
+}
+
+/// DS: pixel size of the export surface for `rect` at `scale`. An export with
+/// no area keeps upstream's 1 px minimum; one that exceeds `max_side` (the
+/// GPU's surface limit) is an error instead of a silent wrong image.
+pub fn export_surface_size(scale: f32, rect: skia::Rect, max_side: i32) -> Result<(i32, i32)> {
+    let width = (scale * rect.width()).ceil();
+    let height = (scale * rect.height()).ceil();
+    if !width.is_finite() || !height.is_finite() {
+        return Err(Error::RecoverableError("Export size is not finite".to_string()));
+    }
+    if width > max_side as f32 || height > max_side as f32 {
+        return Err(Error::RecoverableError(format!(
+            "Export of {width} x {height} px exceeds the renderer's limit of {max_side} px per side"
+        )));
+    }
+    Ok((i32::max(width as i32, 1), i32::max(height as i32, 1)))
+}
+
+fn export_surface_error(width: i32, height: i32) -> Error {
+    Error::RecoverableError(format!(
+        "Could not create a {width} x {height} px surface for the export"
+    ))
+}
+
+/// What `release_export_surfaces` gives back, as `(per-shape surfaces, export
+/// surface)`: the per-shape surfaces when they grew beyond their starting size,
+/// the export surface when it is larger than that starting size.
+pub fn export_release_plan(
+    current: skia::ISize,
+    base: skia::ISize,
+    export: skia::ISize,
+) -> (bool, bool) {
+    (
+        current.width > base.width || current.height > base.height,
+        export.width > base.width || export.height > base.height,
+    )
 }
 
 #[derive(Debug, Clone)]
@@ -2032,5 +2103,44 @@ impl TileTextureCache {
             self.removed.insert(*k);
         }
         self.is_updated = true;
+    }
+}
+
+#[cfg(test)]
+mod export_surface_tests {
+    use super::*;
+
+    #[test]
+    fn size_rounds_up_and_keeps_one_pixel_for_an_empty_rect() {
+        let rect = skia::Rect::from_xywh(10.0, 20.0, 100.2, 50.0);
+        assert_eq!(export_surface_size(2.0, rect, 8192).unwrap(), (201, 100));
+        let empty = skia::Rect::from_xywh(0.0, 0.0, 0.0, 0.0);
+        assert_eq!(export_surface_size(1.0, empty, 8192).unwrap(), (1, 1));
+    }
+
+    #[test]
+    fn size_over_the_surface_limit_is_an_error_not_a_smaller_image() {
+        let rect = skia::Rect::from_xywh(0.0, 0.0, 6000.0, 100.0);
+        assert_eq!(export_surface_size(1.0, rect, 8192).unwrap(), (6000, 100));
+        let error = export_surface_size(2.0, rect, 8192).unwrap_err();
+        assert!(matches!(error, Error::RecoverableError(_)));
+        assert!(error.to_string().contains("12000 x 200"));
+        // A GPU with a smaller limit gets the smaller limit.
+        assert!(export_surface_size(1.0, rect, 4096).is_err());
+        assert!(export_surface_size(f32::INFINITY, rect, 8192).is_err());
+    }
+
+    #[test]
+    fn release_plan_only_gives_back_what_an_export_grew() {
+        let base = skia::ISize::new(1024, 1024);
+        let small = skia::ISize::new(400, 300);
+        assert_eq!(export_release_plan(base, base, small), (false, false));
+        // The export surface starts at the base size.
+        assert_eq!(export_release_plan(base, base, base), (false, false));
+        let grown = skia::ISize::new(6000, 1024);
+        let large = skia::ISize::new(6000, 900);
+        assert_eq!(export_release_plan(grown, base, large), (true, true));
+        // A thumbnail after a large export: the others are still large.
+        assert_eq!(export_release_plan(grown, base, small), (true, false));
     }
 }

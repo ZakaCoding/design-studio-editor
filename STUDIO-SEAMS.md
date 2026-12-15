@@ -16,9 +16,12 @@ blocks below and compares the checked-out tree with the upstream tag named in
 3. A new file (a path that does not exist in the base tag) must match a pattern
    in **DS-owned paths** or be listed in **Seams**.
 4. DS-owned patterns may never match a file that exists in the base tag.
-5. Never touch `LICENSE` or the MPL header of any upstream file. Do not modify
-   `main/data/**`, `common/**` or `render-wasm/**` except for a bug fix that is
-   also proposed upstream; link that upstream PR in the row.
+5. Never touch `LICENSE` or the MPL header of any upstream file. `main/data/**`,
+   `common/**` and `render-wasm/**` are changed only to fix a defect of the
+   canvas, the renderer, the plugin API or MCP (ADR 0023 of zakacoding-cloud,
+   13 Dec 2026: we fix these in the fork and do not wait for upstream). Such a
+   change is as small as the fix allows, has a test, and its row links the
+   upstream issue or PR when there is one, or says that it is not proposed yet.
 6. Upstream workflows under `.github/workflows/` stay unmodified; they are
    disabled in the repository settings instead (see `README-DS.md`).
 7. A row whose file no longer differs from the base tag is reported as stale;
@@ -145,6 +148,9 @@ upstream issue or PR when the change is a fix we also propose; otherwise `-`.
 | `frontend/src/app/plugins/export_guard.cljs` | MCP export guard (13 Dec 2026): new file, `app.plugins.export-guard`. `shape.export()` of the plugin API under the WebGL renderer: asks the renderer's `export-target` first, as the export dialog does (over the surface limit: export service; over that: rejected with the size), rejects with "The canvas renderer is recovering; retry the export in a few seconds." instead of resolving with a blob of the text "null" while the renderer is lost, rebuilding or not started, and resolves with the rendered bytes without an object URL. Lives beside `persistence_guard.cljs` because it is plugin API logic | Upstream bug (context loss: penpot/penpot#13694), fix not proposed yet | MCP export guard |
 | `frontend/src/app/plugins/shape.cljs` | MCP export guard (13 Dec 2026): `:export` gets one `cond` branch before `:else` (`eguard/handles?` → `eguard/export`) and one more condition on upstream's browser branch (`eguard/exporter?` sends an oversized bitmap to the exporter branch). One require, one branch, one condition; upstream's two branches are unchanged | Upstream bug (context loss: penpot/penpot#13694), fix not proposed yet | MCP export guard |
 | `frontend/test/frontend_tests/plugins/export_guard_test.cljs` | MCP export guard: new file, unit tests of the guard | Upstream bug (context loss: penpot/penpot#13694), fix not proposed yet | MCP export guard |
+| `render-wasm/src/render/surfaces.rs` | Export surfaces (15 Dec 2026, track 1c): `resize_export_surface` returns a `Result` and takes the surface limit (upstream kept the previous surface when a new one could not be created, so an export that did not fit returned the previous export's pixels); `resize_shape_surfaces` replaces the five per-shape surfaces together or not at all; `release_export_surfaces` returns them to their starting size and the export surface to 1 px after an export (upstream only grew them, for the life of the tab); pure helpers `export_surface_size` and `export_release_plan` with unit tests; one struct field | Not proposed upstream yet; related: penpot/penpot#13694 (context loss) | Export surfaces |
+| `render-wasm/src/render.rs` | Export surfaces: `render_shape_pixels` refuses an export over the surface limit before it sets workspace state aside, puts that state back when the surfaces cannot be created, and after encoding calls `release_export_surfaces` and, when something was released, `free_gpu_resources` | Not proposed upstream yet | Export surfaces |
+| `frontend/src/app/main/data/workspace/thumbnails_wasm.cljs` | Export surfaces: the component thumbnail scale goes through `studio.canvas.thumbnail/cap` (longest side at most 512 px; upstream drew every component at full size through the export surface). One require, one call around upstream's expression | Not proposed upstream yet | Export surfaces |
 | `mcp/packages/plugin/src/PenpotUtils.ts` | MCP export guard (13 Dec 2026): `exportImage` (what the MCP `export_shape` tool runs in the tab) scales a PNG down so its longest side is at most `MAX_EXPORT_SIDE` (2048 px); never enlarges, SVG and fill exports unchanged. Adds `exportBounds`, `exportScale` and an optional fourth parameter. The plugin is built into the frontend image at `plugins/mcp/plugin.js` | - | MCP export guard |
 | `mcp/packages/plugin/src/PenpotUtils.test.ts` | MCP export guard: node:test cases for the size cap | - | MCP export guard |
 <!-- seams:end -->
