@@ -138,3 +138,11 @@
                (t/is (str/includes? message "80000 × 400 px"))
                (t/is (zero? @calls))
                (done))))))
+
+(t/deftest empty-page-is-only-the-page-root-with-nothing-to-draw
+  (t/is (true? (eguard/empty-page? uuid/zero nil)))
+  (t/is (true? (eguard/empty-page? uuid/zero {:x 0 :y 0 :width 0 :height 0})))
+  (t/is (true? (eguard/empty-page? uuid/zero {:x 0 :y 0 :width 10 :height 0})))
+  (t/is (false? (eguard/empty-page? uuid/zero {:x -40 :y 50 :width 340 :height 210})))
+  ;; any other shape is the renderer's business, whatever its size
+  (t/is (false? (eguard/empty-page? (uuid/next) nil))))
