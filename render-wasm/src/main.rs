@@ -761,7 +761,8 @@ pub extern "C" fn get_shape_extrect(a: u32, b: u32, c: u32, d: u32) -> Result<*m
         let Some(shape) = state.shapes.get(&id) else {
             return Err(Error::CriticalError("Shape not found".to_string()));
         };
-        let extrect = get_render_state().get_cached_extrect(shape, &state.shapes, 1.0);
+        // DS: for the page root, the rectangle its export covers.
+        let extrect = shape.export_extrect(&state.shapes, 1.0);
         let mut buf = Vec::with_capacity(16);
         buf.extend_from_slice(&extrect.x().to_le_bytes());
         buf.extend_from_slice(&extrect.y().to_le_bytes());
@@ -817,7 +818,8 @@ pub extern "C" fn export_target(a: u32, b: u32, c: u32, d: u32, scale: f32, form
         let Some(shape) = state.shapes.get(&id) else {
             return 1;
         };
-        let extrect = get_render_state().get_cached_extrect(shape, &state.shapes, scale);
+        // DS: the same rectangle `render_shape_pixels` draws (page root included).
+        let extrect = shape.export_extrect(&state.shapes, scale);
         let width = (scale * extrect.width()).ceil() as i32;
         let height = (scale * extrect.height()).ceil() as i32;
         let max_size = get_gpu_state().max_surface_size();

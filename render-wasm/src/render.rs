@@ -2730,7 +2730,15 @@ impl RenderState {
         // leave it set aside).
         let limit = get_gpu_state().max_surface_size();
         if let Some(shape) = tree.get(id) {
-            surfaces::export_surface_size(scale, shape.extrect(tree, scale), limit)?;
+            let rect = shape.export_extrect(tree, scale);
+            // DS: a page with nothing visible has nothing to export; upstream
+            // answered with a 1 x 1 px image.
+            if id.is_nil() && rect.is_empty() {
+                return Err(Error::RecoverableError(
+                    "The page has no visible content to export".to_string(),
+                ));
+            }
+            surfaces::export_surface_size(scale, rect, limit)?;
         }
 
         // `render_shape_pixels` is used by the workspace to render thumbnails using the
@@ -2769,7 +2777,7 @@ impl RenderState {
                 return Ok((Vec::new(), 0, 0));
             };
             self.nested_fills.push(shape.inherited_fills(tree));
-            let mut extrect = shape.extrect(tree, scale);
+            let mut extrect = shape.export_extrect(tree, scale);
             self.export_context = Some((extrect, scale));
             let margins = self.surfaces.margins;
             extrect.offset((margins.width as f32 / scale, margins.height as f32 / scale));
@@ -2805,14 +2813,22 @@ impl RenderState {
                 self.surfaces.canvas(target_surface).clear(background);
             }
 
-            self.pending_nodes.push(NodeRenderState {
-                id: *id,
-                visited_children: false,
-                clip_bounds: None,
-                visited_mask: false,
-                mask: false,
-                flattened: false,
-            });
+            // DS: the page root is drawn the way the workspace draws it, as
+            // its first-level shapes in order, never as a node of its own.
+            let node_ids = if id.is_nil() {
+                shape.children_ids(false)
+            } else {
+                vec![*id]
+            };
+            self.pending_nodes
+                .extend(node_ids.into_iter().map(|id| NodeRenderState {
+                    id,
+                    visited_children: false,
+                    clip_bounds: None,
+                    visited_mask: false,
+                    mask: false,
+                    flattened: false,
+                }));
             self.render_shape_tree_partial_uncached(tree, timestamp, false, true)?;
         }
 

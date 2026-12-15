@@ -524,6 +524,17 @@ fn render_tree_dispatch(
         inherited_fills: &root_fills,
         silhouette: None,
     };
+    // DS: the page root is a clipping board of 0.01 px. Drawn as a board it
+    // clips everything away; its export is its first-level shapes, in order.
+    if id.is_nil() {
+        if let Some(root) = tree.get(id) {
+            let child_opts = opts.for_children_of(root);
+            for child_id in &children_paint_order(tree, root) {
+                render_tree_inner(shared, canvas, child_id, tree, scale, &child_opts)?;
+            }
+            return Ok(());
+        }
+    }
     render_tree_inner(shared, canvas, id, tree, scale, &opts)
 }
 
