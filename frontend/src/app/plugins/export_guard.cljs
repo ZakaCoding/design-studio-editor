@@ -23,12 +23,14 @@
   - is rejected with a message that says to retry while the renderer is
     lost, rebuilding or not started, and when the context is lost by the
     export itself;
+  - of a page that shows nothing is rejected with a message that says so;
   - otherwise resolves with the rendered bytes, without the object URL
     upstream created for each export and never revoked.
 
   `route` is the whole decision and has no side effects."
   (:require
    [app.common.render-wasm.wasm :as wasm]
+   [app.common.uuid :as uuid]
    [app.main.store :as st]
    [app.plugins.system-events :as se]
    [app.render-wasm.api :as wasm.api]))
@@ -86,6 +88,19 @@
          "The canvas renderer draws at most " surface-limit " px per side and "
          "the export service at most " raster-megapixel-limit " megapixels. "
          "Export a smaller shape or pass a smaller scale.")))
+
+(def empty-page-message
+  "The page has no visible content to export.")
+
+(defn empty-page?
+  "True for an export of the page root (`penpot.root`, the MCP shape id
+  \"page\") when the page shows nothing. `extrect` is what the renderer
+  would draw: for the root, the rectangle around its visible shapes."
+  [id extrect]
+  (and (= id uuid/zero)
+       (or (nil? extrect)
+           (not (pos? (:width extrect)))
+           (not (pos? (:height extrect))))))
 
 (defn- context-lost?
   "True when the browser already reports the WebGL context as lost. The
@@ -155,12 +170,14 @@
          (fail (too-large-message (wasm.api/get-shape-extrect id) (or scale 1)))
 
          :browser
-         (let [[status result] (rendered (render id value) (context-lost?))]
-           (if (= :ok status)
-             (do
-               (st/emit! (se/event plugin-id "export-shapes" :method "wasm"))
-               (resolve result))
-             (fail result)))
+         (if (empty-page? id (when (= id uuid/zero) (wasm.api/get-shape-extrect id)))
+           (fail empty-page-message)
+           (let [[status result] (rendered (render id value) (context-lost?))]
+             (if (= :ok status)
+               (do
+                 (st/emit! (se/event plugin-id "export-shapes" :method "wasm"))
+                 (resolve result))
+               (fail result))))
 
          ;; The answer changed between `handles?` and here: do not draw.
          (fail recovering-message))))))

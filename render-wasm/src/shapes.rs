@@ -1150,6 +1150,37 @@ impl Shape {
         self.expand_own_bounds(self.own_base_bounds(), true)
     }
 
+    /// DS: the rectangle an export of this shape covers.
+    ///
+    /// The page root (nil id) has no area of its own (0.01 x 0.01 px) and is
+    /// marked as clipping, so its `extrect` is that speck and upstream exported
+    /// a page as a 1 x 1 px image. The workspace never draws the root itself,
+    /// only its children; an export of the root covers the visible ones. Empty
+    /// when the page has nothing visible. Every other shape: its `extrect`.
+    pub fn export_extrect(&self, tree: ShapesPoolRef, scale: f32) -> math::Rect {
+        if !self.id.is_nil() {
+            return self.extrect(tree, scale);
+        }
+        let mut acc: Option<math::Rect> = None;
+        for child_id in self.children_ids(false) {
+            let Some(child) = tree.get(&child_id) else {
+                continue;
+            };
+            if child.hidden {
+                continue;
+            }
+            let rect = child.extrect(tree, scale);
+            if rect.is_empty() || !rect.is_finite() {
+                continue;
+            }
+            match acc.as_mut() {
+                Some(joined) => joined.join(rect),
+                None => acc = Some(rect),
+            }
+        }
+        acc.unwrap_or_else(math::Rect::new_empty)
+    }
+
     /// Bounds for a headless export rooted at this shape.
     ///
     /// Frames keep the classic board-box crop of overflowing children, but
@@ -1157,6 +1188,10 @@ impl Shape {
     /// effects are not clipped (parity with single-export `extrect` for the
     /// board itself). Other shapes use full [`Self::extrect`].
     pub fn export_root_bounds(&self, tree: ShapesPoolRef, scale: f32) -> math::Rect {
+        // DS: the page root is a board of 0.01 px; its export is its content.
+        if self.id.is_nil() {
+            return self.export_extrect(tree, scale);
+        }
         if matches!(self.shape_type, Type::Frame(_)) {
             let mut bounds = self.own_extrect_bounds();
             if !self.transform.is_identity() {
@@ -2855,5 +2890,69 @@ mod tests {
 
         let frame = pool.get(&frame_id).expect("frame");
         assert!(frame.uses_direct_container_drop_shadow(&pool));
+    }
+
+    /// `(id, (left, top, right, bottom), hidden)`
+    type PageChild = (Uuid, (f32, f32, f32, f32), bool);
+
+    /// DS: the page root as the frontend syncs it: a clipping board of 0.01 px
+    /// with the first-level shapes as children.
+    fn page_with(children: &[PageChild]) -> ShapesPool {
+        let mut pool = ShapesPool::new();
+        pool.initialize(children.len() + 1);
+        {
+            let root = pool.add_shape(Uuid::nil());
+            root.set_shape_type(Type::Frame(Frame::default()));
+            root.set_selrect(0.0, 0.0, 0.01, 0.01);
+            root.children = children.iter().map(|(id, _, _)| *id).collect();
+        }
+        for (id, (left, top, right, bottom), hidden) in children {
+            let shape = pool.add_shape(*id);
+            shape.set_shape_type(Type::Rect(Rect::default()));
+            shape.set_selrect(*left, *top, *right, *bottom);
+            shape.set_parent(Uuid::nil());
+            shape.set_hidden(*hidden);
+        }
+        pool
+    }
+
+    #[test]
+    fn page_root_export_covers_its_visible_children() {
+        let pool = page_with(&[
+            (Uuid::new_v4(), (100.0, 50.0, 300.0, 150.0), false),
+            (Uuid::new_v4(), (-40.0, 200.0, 60.0, 260.0), false),
+            (Uuid::new_v4(), (5000.0, 5000.0, 6000.0, 6000.0), true),
+        ]);
+        let root = pool.get(&Uuid::nil()).expect("root");
+
+        // What upstream exported: the root's own speck.
+        let own = root.extrect(&pool, 1.0);
+        assert!(own.width() < 1.0 && own.height() < 1.0);
+
+        let rect = root.export_extrect(&pool, 1.0);
+        assert_eq!(
+            (rect.left, rect.top, rect.right, rect.bottom),
+            (-40.0, 50.0, 300.0, 260.0)
+        );
+        assert_eq!(root.export_root_bounds(&pool, 1.0), rect);
+    }
+
+    #[test]
+    fn page_root_export_is_empty_without_visible_content() {
+        let pool = page_with(&[(Uuid::new_v4(), (0.0, 0.0, 10.0, 10.0), true)]);
+        let root = pool.get(&Uuid::nil()).expect("root");
+        assert!(root.export_extrect(&pool, 1.0).is_empty());
+
+        let pool = page_with(&[]);
+        let root = pool.get(&Uuid::nil()).expect("root");
+        assert!(root.export_extrect(&pool, 1.0).is_empty());
+    }
+
+    #[test]
+    fn export_extrect_of_any_other_shape_is_its_extrect() {
+        let id = Uuid::new_v4();
+        let pool = page_with(&[(id, (10.0, 20.0, 110.0, 70.0), false)]);
+        let shape = pool.get(&id).expect("shape");
+        assert_eq!(shape.export_extrect(&pool, 2.0), shape.extrect(&pool, 2.0));
     }
 }
