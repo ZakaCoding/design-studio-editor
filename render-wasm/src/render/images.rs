@@ -86,10 +86,6 @@ struct StoredEntry {
     bytes: usize,
     /// LRU tick; `Cell` so read paths can touch it without `&mut self`.
     last_used: Cell<u64>,
-    /// DS: the browser's WebGL texture this image borrows (Emscripten GL id),
-    /// when it was registered with `add_image_from_gl_texture`. Skia does not
-    /// own that texture: dropping the image leaves it on the GPU.
-    gl_texture: Option<u32>,
 }
 
 pub struct ImageStore {
@@ -237,26 +233,6 @@ fn rasterize_svg(
     Some(surface.image_snapshot())
 }
 
-/// DS: which entries to evict, least recently used first, so that at most
-/// `max_bytes` of `total_bytes` remain. `entries` are `(last used, key, bytes)`.
-pub fn lru_victims<K>(
-    mut entries: Vec<(u64, K, usize)>,
-    total_bytes: usize,
-    max_bytes: usize,
-) -> Vec<K> {
-    let mut remaining = total_bytes;
-    let mut victims = Vec::new();
-    entries.sort_unstable_by_key(|(last_used, _, _)| *last_used);
-    for (_, key, bytes) in entries {
-        if remaining <= max_bytes {
-            break;
-        }
-        remaining = remaining.saturating_sub(bytes);
-        victims.push(key);
-    }
-    victims
-}
-
 impl ImageStore {
     pub fn new() -> Self {
         let gpu_state = get_gpu_state();
@@ -291,16 +267,6 @@ impl ImageStore {
     }
 
     fn insert_entry(&mut self, key: (Uuid, bool), image: StoredImage, bytes: usize) {
-        self.insert_entry_with_texture(key, image, bytes, None);
-    }
-
-    fn insert_entry_with_texture(
-        &mut self,
-        key: (Uuid, bool),
-        image: StoredImage,
-        bytes: usize,
-        gl_texture: Option<u32>,
-    ) {
         let last_used = Cell::new(self.next_tick());
         self.total_bytes += bytes;
         self.images.insert(
@@ -309,36 +275,8 @@ impl ImageStore {
                 image,
                 bytes,
                 last_used,
-                gl_texture,
             },
         );
-    }
-
-    /// DS: `evict_to_budget` for the workspace. Evicts least-recently-used
-    /// images until the store retains at most `max_bytes` and returns the
-    /// browser textures the evicted images borrowed, for the caller to delete
-    /// (see `StoredEntry::gl_texture`). Only between pages: a shape that is
-    /// synced afterwards finds its image missing (`is_image_cached`) and loads
-    /// it again; a shape synced before would draw nothing.
-    pub fn release_to_budget(&mut self, max_bytes: usize) -> Vec<u32> {
-        let entries = self
-            .images
-            .iter()
-            .map(|(key, entry)| (entry.last_used.get(), *key, entry.bytes))
-            .collect();
-        let mut textures = Vec::new();
-        for key in lru_victims(entries, self.total_bytes, max_bytes) {
-            if let Some(entry) = self.images.remove(&key) {
-                self.total_bytes -= entry.bytes;
-                textures.extend(entry.gl_texture);
-            }
-        }
-        textures
-    }
-
-    /// DS: bytes the store accounts for (decoded RGBA for browser textures).
-    pub fn total_bytes(&self) -> usize {
-        self.total_bytes
     }
 
     /// Evicts least-recently-used images until the store retains at most
@@ -455,7 +393,7 @@ impl ImageStore {
         };
         let image = create_image_from_gl_texture(context, texture_id, width, height)?;
         let bytes = (width as usize) * (height as usize) * 4;
-        self.insert_entry_with_texture(key, StoredImage::Gpu(image), bytes, Some(texture_id));
+        self.insert_entry(key, StoredImage::Gpu(image), bytes);
 
         Ok(())
     }
@@ -564,48 +502,5 @@ impl ImageStore {
 
     pub(crate) fn source_url(&self, id: &Uuid) -> Option<&str> {
         self.source_urls.get(id).map(String::as_str)
-    }
-}
-
-#[cfg(test)]
-mod image_budget_tests {
-    use super::*;
-
-    #[test]
-    fn nothing_is_evicted_within_the_budget() {
-        let entries = vec![(1, "a", 40), (2, "b", 60)];
-        assert!(lru_victims(entries, 100, 100).is_empty());
-    }
-
-    #[test]
-    fn the_least_recently_used_go_first_until_the_budget_is_met() {
-        let entries = vec![
-            (7, "newest", 40),
-            (2, "old", 30),
-            (1, "oldest", 30),
-            (5, "mid", 50),
-        ];
-        assert_eq!(lru_victims(entries, 150, 90), vec!["oldest", "old"]);
-    }
-
-    #[test]
-    fn a_budget_of_zero_evicts_everything() {
-        let entries = vec![(3, "c", 10), (1, "a", 10), (2, "b", 10)];
-        assert_eq!(lru_victims(entries, 30, 0), vec!["a", "b", "c"]);
-    }
-
-    #[test]
-    fn the_store_releases_to_its_budget_and_forgets_the_evicted() {
-        let mut store = ImageStore::new_without_gpu();
-        let (old, new) = (Uuid::new_v4(), Uuid::new_v4());
-        store.add(old, false, &[0u8; 600]).unwrap();
-        store.add(new, false, &[0u8; 600]).unwrap();
-        assert_eq!(store.total_bytes(), 1200);
-
-        // No browser textures here: nothing for the caller to delete.
-        assert!(store.release_to_budget(700).is_empty());
-        assert_eq!(store.total_bytes(), 600);
-        assert!(!store.contains(&old, false));
-        assert!(store.contains(&new, false));
     }
 }

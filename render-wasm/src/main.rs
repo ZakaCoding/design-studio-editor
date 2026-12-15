@@ -550,24 +550,6 @@ pub extern "C" fn evict_images_to_budget(max_bytes: u32) -> Result<u32> {
     Ok(evicted as u32)
 }
 
-/// DS: the workspace's `evict_images_to_budget`. Evicts least-recently-used
-/// images down to `max_bytes` and deletes the browser textures they borrowed,
-/// which upstream kept on the GPU for the life of the tab. The frontend calls
-/// it between pages, before the next page's shapes are synced. Returns the
-/// number of textures deleted.
-#[no_mangle]
-#[wasm_error]
-pub extern "C" fn release_images_to_budget(max_bytes: u32) -> Result<u32> {
-    let images = &mut get_resources().images;
-    if images.total_bytes() <= max_bytes as usize {
-        return Ok(0);
-    }
-    // Draws that still reference the images go out first.
-    get_gpu_state().context.flush_and_submit();
-    let textures = images.release_to_budget(max_bytes as usize);
-    Ok(get_gpu_state().delete_image_textures(&textures) as u32)
-}
-
 #[no_mangle]
 #[wasm_error]
 pub extern "C" fn set_shape_svg_raw_content() -> Result<()> {

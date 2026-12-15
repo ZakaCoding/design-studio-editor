@@ -100,7 +100,6 @@
    [frontend-tests.router-test]
    [frontend-tests.studio.address-test]
    [frontend-tests.studio.ai-access-test]
-   [frontend-tests.studio.canvas-image-budget-test]
    [frontend-tests.studio.canvas-thumbnail-test]
    [frontend-tests.studio.craft-rules-test]
    [frontend-tests.studio.dashboard-rules-test]
@@ -275,7 +274,6 @@
    'frontend-tests.router-test
    'frontend-tests.studio.address-test
    'frontend-tests.studio.ai-access-test
-   'frontend-tests.studio.canvas-image-budget-test
    'frontend-tests.studio.canvas-thumbnail-test
    'frontend-tests.studio.craft-rules-test
    'frontend-tests.studio.dashboard-rules-test
