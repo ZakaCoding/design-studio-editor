@@ -40,6 +40,7 @@
    [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.shapes.text]
+   [app.main.ui.studio.canvas.image-budget :as ds.image-budget]
    ;; Required for side effects: binds the generated enums.
    [app.render-wasm.api.enums]
    [app.render-wasm.api.fonts :as f]
@@ -2283,6 +2284,8 @@
       (when rgba (h/call wasm/internal-module "_set_canvas_background" rgba))
       (h/call wasm/internal-module "_set_view" zoom (- (:x vbox)) (- (:y vbox)))
       (h/call wasm/internal-module "_init_shapes_pool" total-shapes)
+      ;; DS: between pages, give back the image textures over the budget.
+      (h/call wasm/internal-module "_release_images_to_budget" (ds.image-budget/current))
       (set-objects base-objects on-render on-shapes-ready force-sync))))
 
 (defn- run-resource-callbacks!

@@ -2892,9 +2892,12 @@ mod tests {
         assert!(frame.uses_direct_container_drop_shadow(&pool));
     }
 
+    /// `(id, (left, top, right, bottom), hidden)`
+    type PageChild = (Uuid, (f32, f32, f32, f32), bool);
+
     /// DS: the page root as the frontend syncs it: a clipping board of 0.01 px
     /// with the first-level shapes as children.
-    fn page_with(children: &[(Uuid, (f32, f32, f32, f32), bool)]) -> ShapesPool {
+    fn page_with(children: &[PageChild]) -> ShapesPool {
         let mut pool = ShapesPool::new();
         pool.initialize(children.len() + 1);
         {

@@ -88,6 +88,21 @@ impl GpuState {
         None
     }
 
+    /// DS: deletes browser textures that images borrowed (`ImageStore::
+    /// release_to_budget`). The images must be dropped already. GL state
+    /// changes behind Skia's back, so its cached state is marked dirty.
+    /// Returns how many were deleted.
+    pub fn delete_image_textures(&mut self, textures: &[u32]) -> usize {
+        if textures.is_empty() {
+            return 0;
+        }
+        unsafe {
+            gl::DeleteTextures(textures.len() as i32, textures.as_ptr());
+        }
+        self.context.reset(None);
+        textures.len()
+    }
+
     fn delete_gl_texture(&mut self, texture_id: gl::types::GLuint) -> bool {
         unsafe {
             gl::DeleteTextures(1, &texture_id);
