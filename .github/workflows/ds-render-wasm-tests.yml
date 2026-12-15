@@ -1,0 +1,75 @@
+name: "DS: render-wasm tests"
+
+# Runs upstream's renderer checks for the checked-out commit, the way upstream's
+# "CI: WASM" does (tests-wasm.yml, which needs Kaleidos' own runner and so never
+# runs in this fork): `cargo fmt --check`, clippy for the emscripten target
+# (`render-wasm/lint`) and the Rust unit tests on the host target
+# (`render-wasm/test`). This is the gate for our own changes to the renderer
+# (grand plan "kanvas milik kita", track 1c and 1d): a renderer change must not
+# reach a release without these. The WASM binary itself is built and exercised
+# by "DS: frontend tests" and "DS: frontend image". GitHub-hosted runner only.
+
+on:
+  push:
+    branches:
+      - 'ds/**'
+    paths:
+      - 'render-wasm/**'
+      - '.github/workflows/ds-render-wasm-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ds-render-wasm-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  test:
+    name: Format, clippy and unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    container:
+      # Same pinned devenv image as ds-frontend-image.yml (DEVENV_IMAGE) and
+      # ds-frontend-tests.yml; re-pin all three together on every rebase onto
+      # a new upstream tag.
+      image: penpotapp/devenv@sha256:58e61934ca16e823da405747e326ad5e828e44519a3e51ff56d414a37332ba52
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Toolchain (the Rust version render-wasm pins)
+        working-directory: ./render-wasm
+        run: |
+          set -euo pipefail
+          RUST_VERSION=$(sed -n 's/^export RUST_VERSION=//p' _build_env)
+          [[ "$RUST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error file=render-wasm/_build_env::RUST_VERSION not found"; exit 1; }
+          rustup default "$RUST_VERSION"
+          rustup target add wasm32-unknown-emscripten
+          rustup component add rustfmt clippy
+          rustc --version && cargo --version
+
+      - name: Format
+        working-directory: ./render-wasm
+        run: cargo fmt --check
+
+      - name: Clippy (emscripten target)
+        working-directory: ./render-wasm
+        run: |
+          EMSDK_QUIET=1 . /opt/emsdk/emsdk_env.sh
+          ./lint
+
+      - name: Unit tests (host target)
+        working-directory: ./render-wasm
+        run: |
+          set -o pipefail
+          ./test 2>&1 | tee test-output.txt
+          grep -E '^test result:' test-output.txt | tee -a "$GITHUB_STEP_SUMMARY"

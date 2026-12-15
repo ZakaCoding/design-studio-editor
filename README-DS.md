@@ -56,6 +56,12 @@ Who: GitHub Actions only, on GitHub-hosted `ubuntu-24.04` runners (4 vCPU,
   cljfmt, clj-kondo, the SCSS checks and the ClojureScript unit tests
   (`frontend/scripts/test`). Our tests are in
   `frontend/test/frontend_tests/studio/`.
+- `DS: render-wasm tests` (`.github/workflows/ds-render-wasm-tests.yml`): on
+  push to `ds/**` that touches `render-wasm/`, or by hand. It runs upstream's
+  renderer checks (their `CI: WASM`, which needs Kaleidos' runner and never
+  runs here) inside the same pinned devenv image: `cargo fmt --check`, clippy
+  for the emscripten target (`render-wasm/lint`) and the Rust unit tests
+  (`render-wasm/test`). A change to the renderer is not released without it.
 
 Needs no secrets. Upstream's `docker/images/Dockerfile.frontend` starts `FROM dhi.io/...` (Docker Hardened
 Images), which refuses anonymous pulls; the official image of the base tag is that Dockerfile's output, so we
