@@ -77,6 +77,12 @@ Actual low-level shape types are `Rectangle`, `Path`, `Text`, `Ellipse`, `Image`
     (i.e. add background shapes first, then foreground shapes later).
   * To modify z-order after creation, use these methods: `bringToFront()`, `sendToBack()`, `bringForward()`, `sendBackward()`,
     and, for precise control, `setParentIndex(index)` (0-based).
+  * Outside flex layouts, the shape appended last is on top: `appendChild` puts a shape in front of its siblings.
+    Moving a shape (`x`, `y`) never changes its z-order.
+
+**Identity**:
+  * Shapes are proxies: reading the same shape twice gives two different objects. Compare shapes by `id`, never with `===`,
+    `indexOf` or `includes`, e.g. `parent.children.findIndex((c) => c.id === shape.id)`.
 
 **Modification Methods**:
   * `resize(width, height)` - Change dimensions (required for width/height since they're read-only)
@@ -100,7 +106,15 @@ Annotations: Don't add text elements to the design that just repeat a shape's na
 
 The `Image` type is a legacy type. Images are now typically embedded in a `Fill`, with `fillImage` set to an
 `ImageData` object, i.e. the `fills` property of of a shape (e.g. a `Rectangle`) will contain a fill where `fillImage` is set.
-Use the `export_shape` and `import_image` tools to export and import images.
+Use the `export_shape` tool to export images.
+To import an image, use the `import_image` tool if it is available (it reads a local file, so a hosted server does not offer it).
+Otherwise upload it in `execute_code`, from a URL or from bytes, and use the result as a fill:
+  ```js
+  const image = await penpot.uploadMediaUrl("photo", "https://example.com/photo.jpg");
+  // or: const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  //     const image = await penpot.uploadMediaData("photo", bytes, "image/png");
+  shape.fills = [{ fillOpacity: 1, fillImage: image }];
+  ```
 
 # Layout Systems
 
@@ -157,6 +171,8 @@ Boards can have layout systems that automatically control the positioning and sp
   * Property `bounds` is sized automatically (in one dimension) if the `growType` property is set to "auto-width" or "auto-height".
     `resize` always sets `growType` to "fixed", so ALWAYS set it back to "auto-width" or "auto-height" if you want automatic sizing!
     The auto-sizing is asynchronous; use `waitForLayoutUpdate` before reading the updated bounding box.
+    Example (a bubble that fits its text):
+    `text.growType = "auto-width"; await text.waitForLayoutUpdate(); bubble.resize(text.width + 24, text.height + 16);`
   * Method `getRange(start, end): TextRange` to reference a range of characters as a `TextRange` object, which can be styled separately from the rest of the text; `start` index inclusive, `end` exclusive
   * Other Writable font properties: `fontId`, `fontFamily`, `fontWeight`, `fontVariant`, `fontStyle`
      - To discover valid values, check available fonts in `penpot.fonts: FontContext`

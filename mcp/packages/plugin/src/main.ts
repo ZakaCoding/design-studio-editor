@@ -1,3 +1,4 @@
+import { startBackgroundTicker } from "./BackgroundTicker";
 import "./style.css";
 import { shouldReconnectAfterClose } from "./ReconnectPolicy";
 
@@ -28,7 +29,7 @@ let lastConnectionUrl: string | undefined;
 let lastConnectionToken: string | undefined;
 let reconnectAttempts = 0;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+let stopHeartbeatTicker: (() => void) | null = null;
 
 /**
  * indicates whether the plugin is running with the Penpot-integrated remote MCP server enabled
@@ -148,15 +149,14 @@ function sendHeartbeat(): boolean {
 /** Starts heartbeat emission for the active WebSocket. */
 function startHeartbeat(): void {
     stopHeartbeat();
-    heartbeatTimer = setInterval(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
+    // DS: paced by a worker; Chrome slows the timers of a hidden tab to one a minute
+    stopHeartbeatTicker = startBackgroundTicker(sendHeartbeat, HEARTBEAT_INTERVAL_MS);
 }
 
 /** Stops heartbeat emission for the active WebSocket. */
 function stopHeartbeat(): void {
-    if (heartbeatTimer !== null) {
-        clearInterval(heartbeatTimer);
-        heartbeatTimer = null;
-    }
+    stopHeartbeatTicker?.();
+    stopHeartbeatTicker = null;
 }
 
 /**
