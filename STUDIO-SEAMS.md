@@ -156,6 +156,9 @@ upstream issue or PR when the change is a fix we also propose; otherwise `-`.
 | `frontend/src/app/main/data/workspace/thumbnails_wasm.cljs` | Export surfaces: the component thumbnail scale goes through `studio.canvas.thumbnail/cap` (longest side at most 512 px; upstream drew every component at full size through the export surface). One require, one call around upstream's expression | Not proposed upstream yet | Export surfaces |
 | `mcp/packages/plugin/src/PenpotUtils.ts` | MCP export guard (13 Dec 2026): `exportImage` (what the MCP `export_shape` tool runs in the tab) scales a PNG down so its longest side is at most `MAX_EXPORT_SIDE` (2048 px); never enlarges, SVG and fill exports unchanged. Adds `exportBounds`, `exportScale` and an optional fourth parameter. The plugin is built into the frontend image at `plugins/mcp/plugin.js` | - | MCP export guard |
 | `mcp/packages/plugin/src/PenpotUtils.test.ts` | MCP export guard: node:test cases for the size cap | - | MCP export guard |
+| `mcp/packages/plugin/src/BackgroundTicker.ts` | MCP heartbeat (16 Dec 2026, track 3): new file, a repeating timer paced by a worker, with the page's `setInterval` as fallback | Not proposed upstream yet | MCP heartbeat |
+| `mcp/packages/plugin/src/BackgroundTicker.test.ts` | MCP heartbeat: new file, node:test cases | - | MCP heartbeat |
+| `mcp/packages/plugin/src/main.ts` | MCP heartbeat: `startHeartbeat`/`stopHeartbeat` use the ticker. With `setInterval`, Chrome sends the heartbeat of a tab hidden for 5 minutes once a minute and the server refuses tasks after 30 s without one | Not proposed upstream yet | MCP heartbeat |
 <!-- seams:end -->
 
 ## Mount points (F3)
