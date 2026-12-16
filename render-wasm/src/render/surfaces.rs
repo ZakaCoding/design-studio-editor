@@ -143,6 +143,112 @@ impl TileCacheKey {
     }
 }
 
+/// DS: share of its own extent the document atlas grows by, on every side that
+/// is exceeded.
+const DOC_ATLAS_GROWTH: f32 = 0.5;
+
+/// DS: the document rect and scale of an atlas that has to grow to hold
+/// `wanted`.
+///
+/// Growing allocates a new texture of up to 4096 x 4096 px and copies the old
+/// one into it. Upstream grew by what was asked for plus one tile, so panning
+/// over new ground did that for every row or column of tiles. Here a side that
+/// is exceeded moves out by half the atlas' extent, but not past the document,
+/// and not at the price of resolution: the extra room only takes what the
+/// texture cap leaves at the scale `wanted` needs. When `wanted` itself forces
+/// a lower scale, the extra room is taken in full, so the next few tiles do not
+/// lower it (and resample the atlas) again.
+fn grown_atlas(
+    current: Option<skia::Rect>,
+    wanted: skia::Rect,
+    doc_bounds: Option<skia::Rect>,
+    scale: f32,
+    cap: f32,
+) -> (skia::Rect, f32) {
+    let pad = tiles::TILE_SIZE;
+    let padded = skia::Rect::from_ltrb(
+        wanted.left.floor() - pad,
+        wanted.top.floor() - pad,
+        wanted.right.ceil() + pad,
+        wanted.bottom.ceil() + pad,
+    );
+    let needed = match current {
+        Some(current) => skia::Rect::from_ltrb(
+            current.left.min(padded.left),
+            current.top.min(padded.top),
+            current.right.max(padded.right),
+            current.bottom.max(padded.bottom),
+        ),
+        None => padded,
+    };
+    let fit = |rect: &skia::Rect| {
+        (cap / rect.width().max(1.0))
+            .min(cap / rect.height().max(1.0))
+            .min(scale)
+            .clamp(0.01, 1.0)
+    };
+    let needed_scale = fit(&needed);
+    let keeps_scale = needed_scale >= scale.min(1.0);
+
+    // Room on one axis: `low`/`high` are how far the document still reaches
+    // beyond the needed rect on either side.
+    let room = |extent: f32, low: f32, high: f32, grew_low: bool, grew_high: bool| {
+        let step = extent * DOC_ATLAS_GROWTH;
+        let mut low = if grew_low {
+            step.min(low.max(0.0))
+        } else {
+            0.0
+        };
+        let mut high = if grew_high {
+            step.min(high.max(0.0))
+        } else {
+            0.0
+        };
+        if keeps_scale {
+            let spare = (cap / needed_scale - extent).max(0.0);
+            let total = low + high;
+            if total > spare {
+                low *= spare / total;
+                high *= spare / total;
+            }
+        }
+        (low.floor(), high.floor())
+    };
+    let Some(doc) = doc_bounds else {
+        return (needed, needed_scale);
+    };
+    let grew = current.map_or((false, false, false, false), |c| {
+        (
+            needed.left < c.left,
+            needed.top < c.top,
+            needed.right > c.right,
+            needed.bottom > c.bottom,
+        )
+    });
+    let (left, right) = room(
+        needed.width(),
+        needed.left - (doc.left - pad),
+        (doc.right + pad) - needed.right,
+        grew.0,
+        grew.2,
+    );
+    let (top, bottom) = room(
+        needed.height(),
+        needed.top - (doc.top - pad),
+        (doc.bottom + pad) - needed.bottom,
+        grew.1,
+        grew.3,
+    );
+    let grown = skia::Rect::from_ltrb(
+        needed.left - left,
+        needed.top - top,
+        needed.right + right,
+        needed.bottom + bottom,
+    );
+    let grown_scale = fit(&grown);
+    (grown, grown_scale)
+}
+
 pub struct DocAtlas {
     // Persistent 1:1 document-space atlas that gets incrementally updated as tiles render.
     // It grows dynamically to include any rendered document rect.
@@ -229,48 +335,7 @@ impl DocAtlas {
         let current_right = current_left + (self.size.width as f32) / scale;
         let current_bottom = current_top + (self.size.height as f32) / scale;
 
-        let mut new_left = current_left;
-        let mut new_top = current_top;
-        let mut new_right = current_right;
-        let mut new_bottom = current_bottom;
-
-        // If atlas is empty/uninitialized, seed to rect (expanded to tile boundaries for fewer reallocs).
         let needs_init = self.size.width <= 0 || self.size.height <= 0;
-        if needs_init {
-            new_left = doc_rect.left.floor();
-            new_top = doc_rect.top.floor();
-            new_right = doc_rect.right.ceil();
-            new_bottom = doc_rect.bottom.ceil();
-        } else {
-            new_left = new_left.min(doc_rect.left.floor());
-            new_top = new_top.min(doc_rect.top.floor());
-            new_right = new_right.max(doc_rect.right.ceil());
-            new_bottom = new_bottom.max(doc_rect.bottom.ceil());
-        }
-
-        // Add padding to reduce realloc frequency.
-        let pad = tiles::TILE_SIZE;
-        new_left -= pad;
-        new_top -= pad;
-        new_right += pad;
-        new_bottom += pad;
-
-        let doc_w = (new_right - new_left).max(1.0);
-        let doc_h = (new_bottom - new_top).max(1.0);
-
-        // Compute atlas scale needed to fit within the fixed texture cap.
-        // Keep the highest possible scale (closest to 1.0) that still fits.
-        let cap = gpu_state
-            .max_texture_size()
-            .clamp(TILE_SIZE, DOC_ATLAS_MAX_DIM) as f32;
-
-        let required_scale = (cap / doc_w).min(cap / doc_h).clamp(0.01, 1.0);
-
-        // Never upscale the atlas (it would add blur and churn).
-        let new_scale = self.scale.min(required_scale).max(0.01);
-
-        let new_w = (doc_w * new_scale).ceil().clamp(1.0, cap) as i32;
-        let new_h = (doc_h * new_scale).ceil().clamp(1.0, cap) as i32;
 
         // Fast path: existing atlas already contains the rect.
         if !needs_init
@@ -281,6 +346,18 @@ impl DocAtlas {
         {
             return Ok(());
         }
+
+        // DS: how far to grow is decided in one place, see `grown_atlas`.
+        let cap = gpu_state
+            .max_texture_size()
+            .clamp(TILE_SIZE, DOC_ATLAS_MAX_DIM) as f32;
+        let current = (!needs_init).then(|| {
+            skia::Rect::from_ltrb(current_left, current_top, current_right, current_bottom)
+        });
+        let (grown, new_scale) = grown_atlas(current, doc_rect, self.doc_bounds, self.scale, cap);
+        let (new_left, new_top) = (grown.left, grown.top);
+        let new_w = (grown.width() * new_scale).ceil().clamp(1.0, cap) as i32;
+        let new_h = (grown.height() * new_scale).ceil().clamp(1.0, cap) as i32;
 
         let mut new_surface =
             gpu_state.create_surface_with_dimensions("atlas".to_string(), new_w, new_h)?;
@@ -2144,5 +2221,89 @@ mod export_surface_tests {
         assert_eq!(export_release_plan(grown, base, large), (true, true));
         // A thumbnail after a large export: the others are still large.
         assert_eq!(export_release_plan(grown, base, small), (true, false));
+    }
+}
+
+#[cfg(test)]
+mod atlas_growth_tests {
+    use super::*;
+
+    const CAP: f32 = 4096.0;
+
+    fn rect(left: f32, top: f32, right: f32, bottom: f32) -> skia::Rect {
+        skia::Rect::from_ltrb(left, top, right, bottom)
+    }
+
+    /// Number of times the atlas is reallocated while `columns` columns of
+    /// tiles come into view one after the other.
+    fn reallocations(columns: i32, doc: skia::Rect) -> (usize, f32) {
+        let (mut atlas, mut scale) =
+            grown_atlas(None, rect(0., 0., 512., 1024.), Some(doc), 1., CAP);
+        let mut count = 0;
+        for column in 1..columns {
+            let left = column as f32 * 512.0;
+            let tile = rect(left, 0.0, left + 512.0, 1024.0);
+            if !(tile.left >= atlas.left && tile.right <= atlas.right) {
+                (atlas, scale) = grown_atlas(Some(atlas), tile, Some(doc), scale, CAP);
+                count += 1;
+            }
+            assert!(atlas.left <= tile.left && atlas.right >= tile.right);
+            assert!(atlas.width() * scale <= CAP + 1.0);
+        }
+        (count, scale)
+    }
+
+    #[test]
+    fn panning_over_new_ground_reallocates_a_few_times_not_per_column() {
+        let (count, scale) = reallocations(20, rect(0.0, 0.0, 10240.0, 1024.0));
+        assert!(count <= 5, "{count} reallocations");
+        assert!(scale >= 0.35, "scale {scale}");
+    }
+
+    #[test]
+    fn a_document_that_fits_keeps_full_resolution() {
+        let (count, scale) = reallocations(6, rect(0.0, 0.0, 3072.0, 1024.0));
+        assert_eq!(scale, 1.0);
+        assert!(count <= 3, "{count} reallocations");
+    }
+
+    #[test]
+    fn extra_room_never_lowers_a_scale_that_could_be_kept() {
+        let doc = rect(0.0, 0.0, 20000.0, 2000.0);
+        let current = rect(0.0, 0.0, 3000.0, 2000.0);
+        let (grown, scale) = grown_atlas(
+            Some(current),
+            rect(3000.0, 0.0, 3400.0, 512.0),
+            Some(doc),
+            1.0,
+            CAP,
+        );
+        assert_eq!(scale, 1.0);
+        assert!(grown.right >= 3400.0 && grown.width() <= CAP);
+    }
+
+    #[test]
+    fn growth_stops_at_the_document_and_only_on_exceeded_sides() {
+        let doc = rect(0.0, 0.0, 2000.0, 2000.0);
+        let current = rect(-512.0, -512.0, 1500.0, 2512.0);
+        let (grown, _) = grown_atlas(
+            Some(current),
+            rect(1500.0, 0.0, 1900.0, 512.0),
+            Some(doc),
+            1.0,
+            CAP,
+        );
+        assert_eq!(
+            (grown.left, grown.top, grown.bottom),
+            (-512.0, -512.0, 2512.0)
+        );
+        assert!(grown.right >= 1900.0 && grown.right <= 2512.0);
+    }
+
+    #[test]
+    fn without_document_bounds_it_grows_by_what_is_needed() {
+        let (grown, scale) = grown_atlas(None, rect(0.0, 0.0, 512.0, 512.0), None, 1.0, CAP);
+        assert_eq!(grown, rect(-512.0, -512.0, 1024.0, 1024.0));
+        assert_eq!(scale, 1.0);
     }
 }
