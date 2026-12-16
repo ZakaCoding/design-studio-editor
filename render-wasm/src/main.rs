@@ -339,6 +339,8 @@ pub extern "C" fn set_view_end() -> Result<()> {
         if !render_state.options.is_profile_rebuild_tiles() {
             render_state.preserve_target_during_render = true;
         }
+        // DS: tiles that came into view are drawn over several frames.
+        render_state.view_ended_since_render = true;
         performance::end_measure!("set_view_end");
     });
     Ok(())

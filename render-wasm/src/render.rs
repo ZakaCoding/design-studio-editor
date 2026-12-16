@@ -477,6 +477,12 @@ pub(crate) struct RenderState {
     /// (e.g. adding a rect) so the workspace stays visible while only affected
     /// tiles are re-rendered asynchronously.
     pub preserve_target_during_render: bool,
+    /// DS: the next render redraws shapes that were edited in place (set when
+    /// touched shapes are rebuilt, cleared when the render starts).
+    edited_since_render: bool,
+    /// DS: a pan or zoom ended since the last render started, so tiles that
+    /// were never drawn may be in view.
+    pub view_ended_since_render: bool,
     /// GPU crops from `Backbuffer` or tile atlas keyed by shape id. Filled on full-frame completion; during
     /// drag, entries for the moved top-level selection are ensured here
     pub backbuffer_crop_cache: HashMap<Uuid, InteractiveDragCrop>,
@@ -681,6 +687,8 @@ impl RenderState {
             current_tile_had_shapes: false,
             interactive_target_seeded: false,
             preserve_target_during_render: false,
+            edited_since_render: false,
+            view_ended_since_render: false,
             backbuffer_crop_cache: HashMap::default(),
             tile_atlas_flushed: false,
             drop_shadows_ops_warmed: false,
@@ -2480,6 +2488,8 @@ impl RenderState {
         self.cache_cleared_this_render = false;
         let preserve_target = self.preserve_target_during_render;
         self.preserve_target_during_render = false;
+        let edited = std::mem::take(&mut self.edited_since_render);
+        let view_ended = std::mem::take(&mut self.view_ended_since_render);
 
         if preserve_target && self.options.is_fast_mode() {
             self.rebuild_tile_index(tree);
@@ -2553,8 +2563,18 @@ impl RenderState {
         } else {
             // Keep progressive yielding, except for a localized shape edit on a
             // stable viewbox (e.g. recoloring) which renders in one frame.
-            let allow_stop =
-                !preserve_target || self.zoom_changed() || self.options.is_interactive_transform();
+            // DS: "localized edit" is asked for by name. Upstream read it off
+            // `preserve_target`, which the end of a pan sets too, so every pan
+            // ended in one uninterrupted pass over all new tiles and the
+            // interest ring around them.
+            let localized_edit = preserve_target
+                && is_localized_edit(
+                    edited,
+                    view_ended,
+                    self.zoom_changed(),
+                    self.options.is_interactive_transform(),
+                );
+            let allow_stop = !localized_edit;
             frame_type = self.continue_render_loop(base_object, tree, timestamp, allow_stop)?;
 
             // This is an option to debug frames.
@@ -4769,6 +4789,7 @@ impl RenderState {
         // here when no shapes changed, or the next render clears the canvas.
         if !ids.is_empty() {
             self.preserve_target_during_render = true;
+            self.edited_since_render = true;
         }
 
         for shape_id in ids.iter() {
@@ -4934,6 +4955,42 @@ impl RenderState {
 
     pub fn free_gpu_resources(&mut self) {
         get_gpu_state().context.free_gpu_resources();
+    }
+}
+
+/// DS: whether a render only redraws shapes edited in place on a view that did
+/// not move. Such a render is small and is drawn in one frame, so a recoloured
+/// shape never shows half old and half new; any other render yields between
+/// frames.
+fn is_localized_edit(
+    edited: bool,
+    view_ended: bool,
+    zoom_changed: bool,
+    interactive_transform: bool,
+) -> bool {
+    edited && !view_ended && !zoom_changed && !interactive_transform
+}
+
+#[cfg(test)]
+mod frame_yield_tests {
+    use super::is_localized_edit;
+
+    #[test]
+    fn an_edit_on_a_still_view_is_drawn_in_one_frame() {
+        assert!(is_localized_edit(true, false, false, false));
+    }
+
+    #[test]
+    fn the_end_of_a_pan_yields_even_with_an_edit_in_between() {
+        assert!(!is_localized_edit(false, true, false, false));
+        assert!(!is_localized_edit(true, true, false, false));
+    }
+
+    #[test]
+    fn zoom_drag_and_plain_renders_yield() {
+        assert!(!is_localized_edit(true, false, true, false));
+        assert!(!is_localized_edit(true, false, false, true));
+        assert!(!is_localized_edit(false, false, false, false));
     }
 }
 
