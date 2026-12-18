@@ -32,9 +32,13 @@ impl GpuState {
         // context_options.allow_multiple_glyph_cache_textures = Enable::Yes;
         // context_options.allow_path_mask_caching = false;
 
-        let context = gpu::direct_contexts::make_gl(interface, Some(&context_options)).ok_or(
+        let mut context = gpu::direct_contexts::make_gl(interface, Some(&context_options)).ok_or(
             Error::CriticalError("Failed to create GL context".to_string()),
         )?;
+        // DS EXPERIMENT (track 2c, measuring only, not for release): a larger
+        // resource cache, to see whether the pan stalls come from Skia evicting
+        // and recreating 1024 x 1024 textures once its default budget is full.
+        context.set_resource_cache_limit(768 * 1024 * 1024);
 
         let framebuffer_info = {
             let mut fboid: gl::types::GLint = 0;
