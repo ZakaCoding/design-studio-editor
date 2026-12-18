@@ -433,13 +433,21 @@ export class PenpotUtils {
      * the bounds of its descendants where they are not clipped (the page root, groups and boards
      * that do not clip their content). Shadows, blurs and strokes that reach outside are not counted.
      *
+     * The page root never clips: the Plugin API reports `clipContent` as true for it (the root has no
+     * `show-content`), but an export of the root covers its children. Hidden descendants are left out,
+     * as the renderer leaves them out.
+     *
      * @param shape - The shape to measure
      * @returns The bounds, or null if nothing can be measured (e.g. an empty page)
      */
     public static exportBounds(shape: Shape): Bounds | null {
-        const own = shape.parent ? this.getBounds(shape) : null; // the page root has no area of its own
-        const clips = "clipContent" in shape && (shape as Board).clipContent === true;
-        const children: Shape[] = !clips && "children" in shape && shape.children ? shape.children : [];
+        const isRoot = !shape.parent;
+        const own = isRoot ? null : this.getBounds(shape); // the page root has no area of its own
+        const clips = !isRoot && "clipContent" in shape && (shape as Board).clipContent === true;
+        const children: Shape[] =
+            !clips && "children" in shape && shape.children
+                ? shape.children.filter((child) => (child as { hidden?: boolean }).hidden !== true)
+                : [];
 
         let left = Infinity;
         let top = Infinity;
