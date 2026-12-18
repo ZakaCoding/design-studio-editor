@@ -232,6 +232,55 @@ test("exportBounds — the page root is the union of its children, null when emp
     assert.equal(PenpotUtils.exportBounds(empty), null);
 });
 
+test("exportBounds — the page root as the Plugin API reports it: clipContent true, still its children", () => {
+    const a = makeShape({ x: -100, y: 0, width: 200, height: 100 }).shape;
+    const b = makeShape({ x: 5000, y: 3000, width: 1000, height: 1000 }).shape;
+    const root = makeShape(
+        { x: 0, y: 0, width: 0.01, height: 0.01 },
+        { type: "board", parent: null, clipContent: true, children: [a, b] }
+    ).shape;
+    assert.deepEqual(PenpotUtils.exportBounds(root), { x: -100, y: 0, width: 6100, height: 4000 });
+});
+
+test("exportBounds — hidden first-level shapes are left out of a page, as the renderer leaves them out", () => {
+    const shown = makeShape({ x: 0, y: 0, width: 400, height: 300 }).shape;
+    const hidden = makeShape({ x: 5000, y: 5000, width: 300, height: 300 }, { hidden: true }).shape;
+    const root = makeShape(
+        { x: 0, y: 0, width: 0.01, height: 0.01 },
+        { type: "board", parent: null, clipContent: true, children: [shown, hidden] }
+    ).shape;
+    assert.deepEqual(PenpotUtils.exportBounds(root), { x: 0, y: 0, width: 400, height: 300 });
+    const onlyHidden = makeShape(
+        { x: 0, y: 0, width: 0.01, height: 0.01 },
+        { type: "board", parent: null, clipContent: true, children: [hidden] }
+    ).shape;
+    assert.equal(PenpotUtils.exportBounds(onlyHidden), null);
+});
+
+test("exportBounds — below the root a hidden child still counts: the renderer draws its room", async () => {
+    const shown = makeShape({ x: 0, y: 0, width: 500, height: 300 }).shape;
+    const hidden = makeShape({ x: 6000, y: 0, width: 500, height: 300 }, { hidden: true }).shape;
+    const { shape, exports } = makeShape(
+        { x: 0, y: 0, width: 500, height: 300 },
+        { type: "board", clipContent: false, children: [shown, hidden] }
+    );
+    assert.deepEqual(PenpotUtils.exportBounds(shape), { x: 0, y: 0, width: 6500, height: 300 });
+    await PenpotUtils.exportImage(shape, "shape", false);
+    assert.ok(Math.ceil(6500 * exports[0].scale) <= 2048, String(exports[0].scale));
+});
+
+test("exportImage — a large page is scaled down to the cap", async () => {
+    const big = makeShape({ x: 0, y: 0, width: 6100, height: 4000 }).shape;
+    const { shape, exports } = makeShape(
+        { x: 0, y: 0, width: 0.01, height: 0.01 },
+        { type: "board", parent: null, clipContent: true, children: [big] }
+    );
+    await PenpotUtils.exportImage(shape, "shape", false);
+    assert.equal(exports.length, 1);
+    assert.equal(exports[0].type, "png");
+    assert.ok(Math.ceil(6100 * exports[0].scale) <= 2048 && 6100 * exports[0].scale > 2040, String(exports[0].scale));
+});
+
 test("exportBounds — a text counts with its text bounds", () => {
     const text = makeShape(
         { x: 0, y: 0, width: 10, height: 10 },
