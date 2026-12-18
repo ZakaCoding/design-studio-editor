@@ -434,8 +434,9 @@ export class PenpotUtils {
      * that do not clip their content). Shadows, blurs and strokes that reach outside are not counted.
      *
      * The page root never clips: the Plugin API reports `clipContent` as true for it (the root has no
-     * `show-content`), but an export of the root covers its children. Hidden descendants are left out,
-     * as the renderer leaves them out.
+     * `show-content`), but an export of the root covers its children, the visible ones: the renderer
+     * leaves a hidden first-level shape out of a page export. Below the root it does not: a hidden
+     * layer of a board or group that does not clip still enlarges the rendered bitmap, so it counts here.
      *
      * @param shape - The shape to measure
      * @returns The bounds, or null if nothing can be measured (e.g. an empty page)
@@ -446,7 +447,7 @@ export class PenpotUtils {
         const clips = !isRoot && "clipContent" in shape && (shape as Board).clipContent === true;
         const children: Shape[] =
             !clips && "children" in shape && shape.children
-                ? shape.children.filter((child) => (child as { hidden?: boolean }).hidden !== true)
+                ? shape.children.filter((child) => !isRoot || (child as { hidden?: boolean }).hidden !== true)
                 : [];
 
         let left = Infinity;
