@@ -48,6 +48,9 @@ Who: GitHub Actions only, on GitHub-hosted `ubuntu-24.04` runners (4 vCPU,
   `penpotapp/frontend` image of the base tag, pinned by digest), smoke
   tests the result and the official image with the same checks, compares them
   (file list, `index.html`, nginx files) and uploads the image tarball.
+  Before the image build, `.github/ds/precompress.mjs` writes a `.gz` and a `.br`
+  next to the js, css and wasm files; `.github/ds/nginx-precompressed-*.conf`
+  serves the Brotli ones.
 - `DS: seams guard` (`.github/workflows/ds-seams-guard.yml`): on pull requests
   into `ds/**`, and called by the image workflow.
 - `DS: frontend tests` (`.github/workflows/ds-frontend-tests.yml`): on push to

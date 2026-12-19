@@ -251,7 +251,11 @@ jobs:
           # build-docker.yml, single platform (the VPS is linux/amd64), but on
           # top of the official image instead of dhi.io (see the Dockerfile).
           rsync -a --delete bundles/frontend/ docker/images/bundle-frontend/
+          # .gz and .br next to the js, css and wasm, so nginx does not compress
+          # the same 10 MB renderer on every request.
+          node .github/ds/precompress.mjs docker/images/bundle-frontend
           docker build \
+            --build-context ds=.github/ds \
             --platform linux/amd64 \
             --build-arg BUNDLE_PATH=./bundle-frontend/ \
             --build-arg OFFICIAL_IMAGE="$OFFICIAL_FRONTEND" \

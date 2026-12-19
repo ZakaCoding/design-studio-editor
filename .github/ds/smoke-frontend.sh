@@ -69,6 +69,28 @@ check "GET /readyz is proxied to the backend (200 OK)" \
   bash -c "test \"\$(curl -fsS '$BASE/readyz')\" = OK"
 check "SPA fallback: GET /dashboard returns index.html" \
   bash -c "curl -fsS '$BASE/dashboard' -o '$TMP/spa.html' && grep -q 'globalThis.penpotVersion' '$TMP/spa.html'"
+if [ "$LABEL" != official ]; then
+  # Compressed copies (precompress.mjs): the right encoding and type, and the
+  # same bytes as the plain file. --raw keeps the encoded body.
+  same_bytes() { # same_bytes <path> <br|gzip> <content type>
+    curl -fsS -H 'Accept-Encoding: identity' -o "$TMP/plain" "$BASE$1" &&
+      curl -fsS --raw -H "Accept-Encoding: $2" -D "$TMP/h" -o "$TMP/enc" "$BASE$1" &&
+      grep -qi "^content-encoding: $2" "$TMP/h" && grep -qi "^content-type: $3" "$TMP/h" &&
+      grep -qi '^cache-control: public, max-age=604800' "$TMP/h" && grep -qi '^vary: accept-encoding' "$TMP/h" &&
+      test "$(grep -ci '^content-encoding' "$TMP/h")" = 1 &&
+      node -e 'const z=require("zlib"),f=require("fs");const [,e,p,k]=process.argv;process.exit(z[k==="br"?"brotliDecompressSync":"gunzipSync"](f.readFileSync(e)).equals(f.readFileSync(p))?0:1)' "$TMP/enc" "$TMP/plain" "$2"
+  }
+  for pair in '/js/render-wasm.wasm application/wasm' '/js/shared.js application/javascript' '/js/worker/main.js application/javascript' '/css/main.css text/css'; do
+    check "${pair% *} in Brotli equals the plain file" same_bytes "${pair% *}" br "${pair#* }"
+    check "${pair% *} in gzip equals the plain file" same_bytes "${pair% *}" gzip "${pair#* }"
+  done
+  check "the compressed copies are used (Brotli wasm is ready-made, has a length)" \
+    bash -c "curl -fsS -H 'Accept-Encoding: br' -D '$TMP/h' -o /dev/null '$BASE/js/render-wasm.wasm' && grep -qi '^content-length: ' '$TMP/h'"
+  check "config.js has no compressed copy (it is rewritten at start)" \
+    bash -c "! docker exec '$RUN_ID-frontend' sh -c 'ls /var/www/app/js/config.js.*' >/dev/null 2>&1"
+  check "a .br file is not served on its own URL" \
+    bash -c "test \"\$(curl -s -o /dev/null -w '%{http_code}' '$BASE/js/shared.js.br')\" = 404"
+fi
 check "nginx config test passes in the container" \
   docker exec "$RUN_ID-frontend" nginx -t -q
 

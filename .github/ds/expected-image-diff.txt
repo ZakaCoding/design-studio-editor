@@ -16,3 +16,12 @@ fonts/studio/*
 # 2.19: the CSP script hashes are those of our own index.html (brand head
 # tags, the Craft loader tag), so the file differs from the official one.
 /etc/nginx/csp-script-hashes.txt
+
+# 19 Dec 2026: compressed copies made at build time (precompress.mjs) and the
+# nginx rules that serve the Brotli ones.
+js/*.gz
+js/*.br
+css/*.gz
+css/*.br
+/etc/nginx/overrides/http.d/ds-precompressed.conf
+/etc/nginx/overrides/location.d/ds-precompressed.conf
