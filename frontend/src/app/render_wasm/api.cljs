@@ -42,6 +42,7 @@
    [app.main.ui.shapes.text]
    ;; Required for side effects: binds the generated enums.
    [app.render-wasm.api.enums]
+   [app.render-wasm.gpu-queue :as gpu-queue]
    [app.render-wasm.api.fonts :as f]
    [app.render-wasm.api.texts :as t]
    [app.render-wasm.api.webgl :as webgl]
@@ -366,6 +367,8 @@
    (internal-render timestamp wasm/internal-frame-type))
   ([timestamp flags]
    (set! wasm/internal-frame-type (h/call wasm/internal-module "_render" timestamp flags))
+   ;; DS: a fence after every slice, so the next one can see how far behind the GPU is.
+   (gpu-queue/mark! wasm/gl-context)
    (when (needs-more-render-frames?)
      (request-render "frame-type-partial"))))
 
@@ -683,7 +686,16 @@
                             (reset! pending-render false)
                             (set! wasm/internal-frame-id nil)
                             (try
-                              (render ts)
+                              ;; DS: a continuation slice of the progressive render
+                              ;; waits a frame while the GPU is more than a few
+                              ;; slices behind (`app.render-wasm.gpu-queue`). A
+                              ;; frame with nothing progressive pending, or one
+                              ;; that must keep the presented frame, runs at once.
+                              (if (and (needs-more-render-frames?)
+                                       (not @preserve-target-render?)
+                                       (gpu-queue/hold? wasm/gl-context (.-hidden js/document)))
+                                (request-render "gpu-queue")
+                                (render ts))
                               (catch :default e
                                 ;; A failed render (e.g. a WASM panic) must not strand an
                                 ;; active page-transition. Force ending of it so the
