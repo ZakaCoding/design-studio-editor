@@ -37,6 +37,10 @@ COPY ./files/nginx-security-headers.conf.template /tmp/nginx-security-headers.co
 COPY ./files/nginx-mime.types /etc/nginx/mime.types
 COPY ./files/nginx-external-locations.conf /etc/nginx/overrides/location.d/external-locations.conf
 COPY ./files/nginx-entrypoint.sh /entrypoint.sh
+# Design Studio: serve the .br files that precompress.mjs put in the bundle
+# (`--build-context ds=.github/ds`). The name sorts before upstream's overrides.
+COPY --from=ds nginx-precompressed-http.conf /etc/nginx/overrides/http.d/ds-precompressed.conf
+COPY --from=ds nginx-precompressed-location.conf /etc/nginx/overrides/location.d/ds-precompressed.conf
 
 # Same as upstream: move the hash file when the bundle has one (2.19 bundles
 # do: the hashes of the inline scripts of index.html, for the CSP header that
