@@ -75,9 +75,11 @@ if [ "$BUILD_MODE" = "profiling" ]; then
 elif [ "$BUILD_MODE" = "release" ]; then
     case "$RENDER_TARGET" in
         frontend)
-            export CARGO_PARAMS="--release $CARGO_PARAMS";
-            export CARGO_PROFILE_DIR="release";
-            export EMCC_CFLAGS="-O3 -sASSERTIONS=0 $EMCC_CFLAGS";
+            # DS EXPERIMENT (branch ds/exp-names only, not for release): keep function
+            # names in the frontend build, to see which code allocates textures.
+            export CARGO_PARAMS="--profile profiling $CARGO_PARAMS";
+            export CARGO_PROFILE_DIR="profiling";
+            export EMCC_CFLAGS="-O3 -sASSERTIONS=0 --profiling-funcs $EMCC_CFLAGS";
             ;;
         export)
             export CARGO_PARAMS="--profile size $CARGO_PARAMS";
