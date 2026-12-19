@@ -78,6 +78,8 @@
    ones, so the queue stays short when nothing ever asks `hold?`."
   [^js gl]
   (when (not= @mode :off)
+    ;; A slice ran: whatever wait comes next starts its own clock.
+    (reset! held-since nil)
     (if (usable? gl)
       (do
         (pending gl)

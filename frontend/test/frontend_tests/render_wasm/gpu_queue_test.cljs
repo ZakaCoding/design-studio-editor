@@ -81,6 +81,17 @@
     (t/is (= 0 (q/pending gl)))
     (t/is (false? (q/hold? gl false (+ 101 q/max-hold-ms))))))
 
+(t/deftest a-slice-that-ran-restarts-the-clock
+  (start! nil)
+  (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+    (dotimes [_ 3] (q/mark! gl))
+    (t/is (true? (q/hold? gl false 100)))
+    ;; A slice sent directly while holding, e.g. the end of a gesture.
+    (q/mark! gl)
+    (t/is (true? (q/hold? gl false (+ 100 q/max-hold-ms))))
+    (t/is (true? (q/hold? gl false (+ 99 (* 2 q/max-hold-ms)))))
+    (t/is (false? (q/hold? gl false (+ 100 (* 2 q/max-hold-ms)))))))
+
 (t/deftest fences-of-another-context-are-dropped
   (start! nil)
   (let [old (fake-gl (atom #{}) (atom false) (atom #{}))]
