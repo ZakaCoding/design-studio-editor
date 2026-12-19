@@ -694,10 +694,12 @@ impl Surfaces {
         // on an Iris Xe (19 Dec 2026): 6 to 8 copies of 4096 x 3697 with 13
         // levels in one zoom gesture between 43 % and 20 %, and the gesture
         // took a median of 2.4 s for 0.41 s of wheel events.
+        // Linear, not `atlas_sampling_options`: that one is Nearest, for tiles
+        // composed 1:1, and would show blocks when the atlas is enlarged.
         self.atlas.surface.draw(
             canvas,
             (0.0, 0.0),
-            self.atlas_sampling_options,
+            skia::SamplingOptions::new(skia::FilterMode::Linear, skia::MipmapMode::None),
             Some(&skia::Paint::default()),
         );
 
