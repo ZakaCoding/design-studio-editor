@@ -687,10 +687,17 @@ impl Surfaces {
         ));
         canvas.scale((s / scale, s / scale));
 
+        // DS: no mipmaps for the preview. `self.sampling_options` asks for
+        // them and the atlas surface has none, so when the atlas is drawn at
+        // less than about 0.7 of its size Skia copied the whole atlas into a
+        // new texture with a full mip chain on every preview frame. Measured
+        // on an Iris Xe (19 Dec 2026): 6 to 8 copies of 4096 x 3697 with 13
+        // levels in one zoom gesture between 43 % and 20 %, and the gesture
+        // took a median of 2.4 s for 0.41 s of wheel events.
         self.atlas.surface.draw(
             canvas,
             (0.0, 0.0),
-            self.sampling_options,
+            self.atlas_sampling_options,
             Some(&skia::Paint::default()),
         );
 
