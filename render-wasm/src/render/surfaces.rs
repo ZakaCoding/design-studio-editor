@@ -1305,7 +1305,17 @@ impl Surfaces {
     ) {
         let gpu_state = get_gpu_state();
         let src = skia::Rect::from(TILE_DRAWABLE_RECT);
-        let sampling = self.sampling_options;
+        // DS: no mipmaps for this blit. `self.sampling_options` asks for them,
+        // and Current has none. When the tile is drawn into the document atlas
+        // at less than about 0.7 of its size, Skia therefore first copied
+        // Current into a new 1024 x 1024 texture with a full mip chain, one per
+        // tile, under a key nothing looks up again. The blit scale is the
+        // atlas scale divided by (zoom x pixel ratio), so that happened on a
+        // page wider than the atlas, with a pixel ratio above 1, and at any
+        // zoom above about 140 %. Measured on an Iris Xe (19 Dec 2026): 213
+        // such copies in 14 pan moves and 7 to 8 moves with a frame of 0.5 to
+        // 1.4 s; without the copies, none over 150 ms.
+        let sampling = skia::SamplingOptions::new(skia::FilterMode::Linear, skia::MipmapMode::None);
 
         // DocAtlas + tile atlas via Surface::draw (no image_snapshot sync).
         let _ = self.atlas.blit_current_drawable_into_atlas(
