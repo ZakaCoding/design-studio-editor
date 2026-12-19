@@ -1239,6 +1239,14 @@ impl RenderState {
             self.viewbox.area,
         );
 
+        // DS: send the blits of this tile to the GPU before Current is cleared
+        // for the next tile. The blits sample Current; while they are pending,
+        // the next write to Current makes Skia copy its 1024 x 1024 texture
+        // first (copy on write), one new texture per tile. A pan over a
+        // screen of new tiles then creates and deletes a dozen 4 MB textures
+        // in one frame, which stalls an integrated GPU for about a second.
+        crate::get_gpu_state().context.flush_and_submit();
+
         Ok(())
     }
 
