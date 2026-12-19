@@ -9,26 +9,35 @@
    0.3 s after the gesture and the GPU finished about 1.5 s later; a zoom
    gesture started in between waited behind that queue.
 
-   After each slice a fence is put into the command stream. The next
-   continuation slice waits while more than `max-pending` fences have not
-   been reached, so work that has not been sent yet can still be dropped
-   when the view changes.")
+   After each slice a fence is put into the command stream. A continuation
+   slice waits while `limit` or more fences have not been reached, so work
+   that has not been sent yet can still be dropped when the view changes.")
 
-(def ^:const max-pending 2)
+(def ^:const default-limit 2)
 
-;; A frame that is held back is asked for again on the next animation frame.
-;; The cap keeps a broken driver, or a fence that never signals, from holding
-;; the render back for good.
-(def ^:const max-held-frames 120)
+;; A held frame is asked for again on the next animation frame. After this
+;; long the queue is thrown away and the slice runs: a fence that never
+;; signals must not hold the render back for good.
+(def ^:const max-hold-ms 1000)
 
+;; :off (no fence, no flush), :fence (fences, never holds) or :hold.
+(defonce ^:private mode (atom :hold))
+(defonce ^:private limit (atom default-limit))
 (defonce ^:private fences (array))
-(defonce ^:private held (atom 0))
+(defonce ^:private held-since (atom nil))
 
-(defn reset-queue!
-  "Forgets every fence, e.g. after the WebGL context was lost."
-  []
-  (set! (.-length fences) 0)
-  (reset! held 0))
+(defn configure!
+  "From the `gpu_queue` query parameter: `off`, `fence`, or the number of
+   unreached fences from which a slice waits. Anything else keeps the default."
+  [raw]
+  (let [n (when (some? raw) (js/parseInt raw 10))]
+    (cond
+      (= raw "off")   (reset! mode :off)
+      (= raw "fence") (reset! mode :fence)
+      (and (number? n) (not (js/isNaN n)) (pos? n))
+      (do (reset! mode :hold) (reset! limit n))
+      :else
+      (do (reset! mode :hold) (reset! limit default-limit)))))
 
 (defn- usable?
   [^js gl]
@@ -36,38 +45,61 @@
        (fn? (.-fenceSync gl))
        (not (.isContextLost gl))))
 
-(defn mark!
-  "Puts a fence after the commands sent so far."
-  [^js gl]
-  (if (usable? gl)
-    (when-let [sync (.fenceSync gl (.-SYNC_GPU_COMMANDS_COMPLETE gl) 0)]
-      (.flush gl)
-      (.push fences sync))
-    (reset-queue!)))
+(defn reset-queue!
+  "Forgets every fence: the canvas is going away, or its context was lost.
+   Fences of another context can never be reached."
+  ([] (reset-queue! nil))
+  ([^js gl]
+   (when (usable? gl)
+     (dotimes [i (.-length fences)]
+       (.deleteSync gl (aget fences i))))
+   (set! (.-length fences) 0)
+   (reset! held-since nil)))
 
 (defn pending
   "Number of fences the GPU has not reached yet. Fences are reached in order,
-   so only the oldest ones are asked."
+   so only the oldest are asked. A fence whose status is anything but
+   UNSIGNALED is dropped: reached, or (null) from a context that is gone."
   [^js gl]
   (if (usable? gl)
     (do
       (loop []
         (when (pos? (.-length fences))
           (let [sync (aget fences 0)]
-            (when (= (.getSyncParameter gl sync (.-SYNC_STATUS gl)) (.-SIGNALED gl))
+            (when (not= (.getSyncParameter gl sync (.-SYNC_STATUS gl)) (.-UNSIGNALED gl))
               (.deleteSync gl sync)
               (.shift fences)
               (recur)))))
       (.-length fences))
     (do (reset-queue!) 0)))
 
+(defn mark!
+  "Puts a fence after the commands sent so far, after dropping the reached
+   ones, so the queue stays short when nothing ever asks `hold?`."
+  [^js gl]
+  (when (not= @mode :off)
+    (if (usable? gl)
+      (do
+        (pending gl)
+        (when-let [sync (.fenceSync gl (.-SYNC_GPU_COMMANDS_COMPLETE gl) 0)]
+          (.flush gl)
+          (.push fences sync)))
+      (reset-queue!))))
+
 (defn hold?
   "True when a continuation slice should wait for the GPU. Never in a hidden
-   tab (no animation frames to come back on), and never more than
-   `max-held-frames` times in a row."
-  [^js gl hidden?]
-  (if (and (not hidden?)
-           (> (pending gl) max-pending)
-           (< @held max-held-frames))
-    (do (swap! held inc) true)
-    (do (reset! held 0) false)))
+   tab (no animation frames to come back on). After `max-hold-ms` of waiting
+   the queue is thrown away and the slice runs."
+  [^js gl hidden? now]
+  (cond
+    (or (not= @mode :hold) hidden? (< (pending gl) @limit))
+    (do (reset! held-since nil) false)
+
+    (nil? @held-since)
+    (do (reset! held-since now) true)
+
+    (< (- now @held-since) max-hold-ms)
+    true
+
+    :else
+    (do (reset-queue! gl) false)))

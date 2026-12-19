@@ -42,12 +42,12 @@
    [app.main.ui.shapes.text]
    ;; Required for side effects: binds the generated enums.
    [app.render-wasm.api.enums]
-   [app.render-wasm.gpu-queue :as gpu-queue]
    [app.render-wasm.api.fonts :as f]
    [app.render-wasm.api.texts :as t]
    [app.render-wasm.api.webgl :as webgl]
    [app.render-wasm.deserializers :as dr]
    [app.render-wasm.gesture :as wasm-gesture]
+   [app.render-wasm.gpu-queue :as gpu-queue]
    [app.render-wasm.performance :as perf]
    [app.render-wasm.rulers-state :as rulers-state]
    [app.render-wasm.text-editor :as text-editor]
@@ -693,7 +693,9 @@
                               ;; that must keep the presented frame, runs at once.
                               (if (and (needs-more-render-frames?)
                                        (not @preserve-target-render?)
-                                       (gpu-queue/hold? wasm/gl-context (.-hidden js/document)))
+                                       (gpu-queue/hold? wasm/gl-context
+                                                        (.-hidden ^js ug/document)
+                                                        (js/performance.now)))
                                 (request-render "gpu-queue")
                                 (render ts))
                               (catch :default e
@@ -2544,6 +2546,8 @@
           (wasm-set-param-from-route-params-if-present :antialias_threshold)
           (wasm-set-param-from-route-params-if-present :viewport_interest_area_threshold)
           (wasm-set-param-from-route-params-if-present :max_blocking_time_ms)
+          ;; DS: `?gpu_queue=off|fence|<n>` (see `app.render-wasm.gpu-queue`).
+          (gpu-queue/configure! (get (rt/get-params @st/state) :gpu_queue))
           (wasm-set-param-from-route-params-if-present :node_batch_threshold)
           (wasm-set-param-from-route-params-if-present :blur_downscale_threshold)
 
@@ -2582,6 +2586,8 @@
      (set! wasm/context-initialized? false)
 
      (stop-progressive-render!)
+     ;; DS: fences of this canvas can never be reached from the next one.
+     (gpu-queue/reset-queue! wasm/gl-context)
 
      ;; Reset remaining render flags so teardown cannot schedule work.
      (reset! shapes-loading? false)

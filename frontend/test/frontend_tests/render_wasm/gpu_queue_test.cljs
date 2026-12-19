@@ -6,22 +6,32 @@
    [cljs.test :as t :include-macros true]))
 
 (defn- fake-gl
-  "A WebGL2 stand-in: `done` holds the fences the GPU has reached."
-  [done lost?]
+  "A WebGL2 stand-in. `done` holds the fences the GPU has reached; a fence not
+   in `own` belongs to another context and has no status (null)."
+  [done lost? own]
   (let [n (atom 0)]
     #js {:SYNC_GPU_COMMANDS_COMPLETE 1
          :SYNC_STATUS 2
          :SIGNALED 3
          :UNSIGNALED 4
-         :fenceSync (fn [_ _] (swap! n inc))
+         :fenceSync (fn [_ _] (let [id (swap! n inc)] (swap! own conj id) id))
          :flush (fn [] nil)
          :deleteSync (fn [_] nil)
          :isContextLost (fn [] @lost?)
-         :getSyncParameter (fn [sync _] (if (contains? @done sync) 3 4))}))
+         :getSyncParameter (fn [sync _]
+                             (cond
+                               (not (contains? @own sync)) nil
+                               (contains? @done sync) 3
+                               :else 4))}))
+
+(defn- start!
+  [raw]
+  (q/reset-queue!)
+  (q/configure! raw))
 
 (t/deftest counts-fences-the-gpu-has-not-reached
-  (q/reset-queue!)
-  (let [done (atom #{}) gl (fake-gl done (atom false))]
+  (start! nil)
+  (let [done (atom #{}) gl (fake-gl done (atom false) (atom #{}))]
     (dotimes [_ 4] (q/mark! gl))
     (t/is (= 4 (q/pending gl)))
     (reset! done #{1 2})
@@ -32,31 +42,71 @@
     (reset! done #{1 2 3 4})
     (t/is (= 0 (q/pending gl)))))
 
-(t/deftest holds-only-above-the-limit-and-in-a-visible-tab
-  (q/reset-queue!)
-  (let [done (atom #{}) gl (fake-gl done (atom false))]
-    (dotimes [_ q/max-pending] (q/mark! gl))
-    (t/is (false? (q/hold? gl false)))
+(t/deftest holds-from-the-limit-and-only-in-a-visible-tab
+  (start! nil)
+  (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
     (q/mark! gl)
-    (t/is (true? (q/hold? gl false)))
-    (t/is (false? (q/hold? gl true)))))
+    (t/is (false? (q/hold? gl false 0)))
+    (q/mark! gl)
+    (t/is (true? (q/hold? gl false 0)))
+    (t/is (false? (q/hold? gl true 0)))))
 
-(t/deftest stops-holding-after-the-cap
-  (q/reset-queue!)
-  (let [gl (fake-gl (atom #{}) (atom false))]
-    (dotimes [_ (+ q/max-pending 1)] (q/mark! gl))
-    (dotimes [_ q/max-held-frames] (t/is (true? (q/hold? gl false))))
-    (t/is (false? (q/hold? gl false)))
-    ;; The count starts again after a frame that ran.
-    (t/is (true? (q/hold? gl false)))))
+(t/deftest the-limit-and-the-mode-come-from-the-parameter
+  (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+    (start! "3")
+    (dotimes [_ 2] (q/mark! gl))
+    (t/is (false? (q/hold? gl false 0)))
+    (q/mark! gl)
+    (t/is (true? (q/hold? gl false 0)))
+    (start! "fence")
+    (dotimes [_ 5] (q/mark! gl))
+    (t/is (= 5 (q/pending gl)))
+    (t/is (false? (q/hold? gl false 0)))
+    (start! "off")
+    (dotimes [_ 5] (q/mark! gl))
+    (t/is (= 0 (q/pending gl)))
+    (t/is (false? (q/hold? gl false 0)))
+    (start! "nonsense")
+    (dotimes [_ 2] (q/mark! gl))
+    (t/is (true? (q/hold? gl false 0)))))
+
+(t/deftest gives-up-after-the-longest-wait-and-empties-the-queue
+  (start! nil)
+  (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+    (dotimes [_ 3] (q/mark! gl))
+    (t/is (true? (q/hold? gl false 100)))
+    (t/is (true? (q/hold? gl false (+ 100 (dec q/max-hold-ms)))))
+    (t/is (false? (q/hold? gl false (+ 100 q/max-hold-ms))))
+    ;; Not another full wait for the slice after it.
+    (t/is (= 0 (q/pending gl)))
+    (t/is (false? (q/hold? gl false (+ 101 q/max-hold-ms))))))
+
+(t/deftest fences-of-another-context-are-dropped
+  (start! nil)
+  (let [old (fake-gl (atom #{}) (atom false) (atom #{}))]
+    (dotimes [_ 3] (q/mark! old))
+    ;; A new canvas, or the same context object after lost and restored: the
+    ;; old fences have no status there.
+    (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+      (t/is (= 0 (q/pending gl)))
+      (t/is (false? (q/hold? gl false 0))))))
 
 (t/deftest a-lost-context-or-no-context-empties-the-queue
-  (q/reset-queue!)
-  (let [lost? (atom false) gl (fake-gl (atom #{}) lost?)]
+  (start! nil)
+  (let [lost? (atom false) gl (fake-gl (atom #{}) lost? (atom #{}))]
     (dotimes [_ 5] (q/mark! gl))
     (reset! lost? true)
     (t/is (= 0 (q/pending gl)))
-    (t/is (false? (q/hold? gl false)))
+    (t/is (false? (q/hold? gl false 0)))
     (t/is (= 0 (q/pending nil)))
     (q/mark! nil)
-    (t/is (false? (q/hold? nil false)))))
+    (t/is (false? (q/hold? nil false 0)))))
+
+(t/deftest the-queue-stays-short-when-nothing-asks
+  (start! nil)
+  (let [done (atom #{}) own (atom #{}) gl (fake-gl done (atom false) own)]
+    (dotimes [_ 1000]
+      (q/mark! gl)
+      ;; The GPU reaches every fence before the next frame.
+      (reset! done @own))
+    (t/is (<= (q/pending gl) 1))))
