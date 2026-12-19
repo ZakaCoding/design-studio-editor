@@ -1483,6 +1483,10 @@
     ;; viewport), which previously blanked.
     (internal-render (js/performance.now) RENDER-FLAG-SYNC-TILES)))
 
+;; DS: counts calls of `set-view-box`, so the final render can tell whether the
+;; view moved again while it was waiting.
+(defonce ^:private view-box-seq (atom 0))
+
 (def render-finish
   (letfn [(do-render []
             ;; Check if context is still initialized before executing
@@ -1491,8 +1495,36 @@
               (if (view-gesture-active?)
                 ;; Pan/zoom pause: render without ending the interaction.
                 (internal-render (js/performance.now) RENDER-FLAG-SYNC-TILES)
-                (finalize-view-interaction!))))]
-    (fns/debounce do-render DEBOUNCE_DELAY_MS)))
+                (finalize-view-interaction!))))
+          ;; DS: the final render must not start while input is still waiting.
+          ;; One wheel event can take about 100 ms to handle on a dense page, so
+          ;; the debounce below ran out between two events of the same gesture
+          ;; and a full render started in the middle of it, for a zoom that was
+          ;; about to change (measured 19 Dec 2026: in every stalled zoom
+          ;; gesture `_set_view_end` came before the last event, and the next
+          ;; event waited 50 to 792 ms behind that render). A wheel event reaches
+          ;; `set-view-box` through an animation frame and a React effect, so
+          ;; wait two frames and render only if the view did not move again; if
+          ;; it did, `set-view-box` has already re-armed the debounce. A hidden
+          ;; tab has no animation frames (the MCP moves the view there), so it
+          ;; renders at once, as before.
+          (settled-render []
+            (if (.-hidden js/document)
+              (do-render)
+              (let [seen  @view-box-seq
+                    done? (atom false)
+                    run   (fn []
+                            (when-not @done?
+                              (reset! done? true)
+                              (when (= seen @view-box-seq)
+                                (do-render))))]
+                (js/requestAnimationFrame
+                 (fn [] (js/requestAnimationFrame run)))
+                ;; The tab can become hidden between the two frames.
+                (js/setTimeout
+                 (fn [] (when (.-hidden js/document) (run)))
+                 250))))]
+    (fns/debounce settled-render DEBOUNCE_DELAY_MS)))
 
 (defn set-view-box
   [zoom vbox]
@@ -1508,6 +1540,7 @@
 
       (perf/begin-measure "render-from-cache")
       (h/call wasm/internal-module "_render_from_cache" 0)
+      (swap! view-box-seq inc)
       (render-finish)
       (perf/end-measure "render-from-cache"))))
 
