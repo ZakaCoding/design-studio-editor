@@ -16,6 +16,7 @@ on:
       - 'common/**'
       - 'render-wasm/**'
       - '.github/workflows/ds-frontend-tests.yml'
+      - '.github/ds/fetch-clj-deps.sh'
   workflow_dispatch:
 
 permissions:
@@ -56,6 +57,35 @@ jobs:
 
       - name: Studio JS tests (touch layer)
         run: node --test frontend/src/app/main/ui/studio/touch.test.mjs
+
+      - name: Name the week (part of the cache key)
+        id: week
+        # deps.edn asks for the newest version of three libraries, so a cache
+        # that is never saved again gets older than what a build needs.
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the Clojure dependencies
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /root/.m2
+            /root/.gitlibs
+          key: ds-tests-clj-v1-${{ runner.os }}-${{ steps.week.outputs.week }}-${{ hashFiles('frontend/deps.edn', 'common/deps.edn') }}
+          restore-keys: |
+            ds-tests-clj-v1-${{ runner.os }}-
+
+      - name: Fetch the Clojure dependencies (with retries)
+        run: .github/ds/fetch-clj-deps.sh
+
+      - name: Save the Clojure dependencies
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /root/.m2
+            /root/.gitlibs
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       - name: Unit tests (builds the render WASM, lints SCSS, runs the CLJS suite)
         working-directory: ./frontend
