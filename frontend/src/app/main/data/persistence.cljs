@@ -930,6 +930,10 @@
 
          (->> local-commits-s
               (rx/debounce 200)
+              ;; DS: a forced save can flush and even finish these commits
+              ;; before this fires; `:pending` would then stay forever on an
+              ;; empty queue and nothing would settle it.
+              (rx/filter (fn [_] @buffered?))
               (rx/map (fn [_]
                         (update-status :pending)))
               (rx/take-until stoper-s))

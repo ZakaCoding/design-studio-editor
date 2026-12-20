@@ -939,6 +939,34 @@
        (t/is (empty? (get-in @store [:persistence :queue]))))
      (fn [_ _] (rx/of {:revn 1})))))
 
+;; Scenario: a forced save (an MCP task, or the user leaving the tab) sends
+;; an edit and the save lands within the 200 ms after which an edit shows as
+;; `:pending`. Proves: the status stays `:saved`. A `:pending` left on an
+;; empty queue never settles, so the next MCP task would time out and the
+;; editor would refuse every later MCP write.
+(t/deftest ^:async a-fast-forced-save-stays-saved
+  (await
+   (with-persistence
+     (^:async fn [{:keys [file-id store]}]
+       (ptk/emit! store (local-commit file-id) ::dps/force-persist)
+       (await (async/wait-for #(= :saved (get-in @store [:persistence :status]))
+                              "the forced save completes"))
+       (await (js/Promise. (fn [resolve] (js/setTimeout resolve 300))))
+       (t/is (= :saved (get-in @store [:persistence :status])))
+       (t/is (empty? (get-in @store [:persistence :queue]))))
+     (fn [_ _] (rx/of {:revn 1})))))
+
+;; Scenario: an ordinary edit waits in the 3 s buffer. Proves: it still
+;; shows as `:pending` before it is sent.
+(t/deftest ^:async a-buffered-edit-still-shows-as-pending
+  (await
+   (with-persistence
+     (^:async fn [{:keys [file-id requests store]}]
+       (ptk/emit! store (local-commit file-id))
+       (await (async/wait-for #(= :pending (get-in @store [:persistence :status]))
+                              "the edit shows as pending"))
+       (t/is (empty? @requests) "nothing is sent yet")))))
+
 ;; Leave-page guard tests.
 
 ;; Scenario: an edit is buffered, then sent, then saved. The leave-page
