@@ -11048,6 +11048,9 @@ msgstr "1 of 2: connect your AI app"
 msgid "ds.ai.connected-news"
 msgstr "%s is connected."
 
+msgid "ds.ai.apps.allow-edit"
+msgstr "Allow editing"
+
 msgid "ds.ai.apps.meta-used"
 msgstr "Last used %s"
 

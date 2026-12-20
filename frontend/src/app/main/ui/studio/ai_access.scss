@@ -226,6 +226,19 @@
   font-weight: ds.token("weight-medium");
 }
 
+.allow-edit {
+  @include ds.focusable;
+
+  flex: none;
+  font-family: ds.token("font-text");
+  font-size: ds.dense("body-size");
+  font-weight: ds.token("weight-semibold");
+  color: ds.token("accent-default");
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: ds.token("radius-button");
+}
+
 .revoke {
   @include ds.control-reset;
   @include ds.focusable;

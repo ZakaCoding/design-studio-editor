@@ -7578,6 +7578,9 @@ msgstr "1 dari 2: sambungkan aplikasi AI-mu"
 msgid "ds.ai.connected-news"
 msgstr "%s sudah tersambung."
 
+msgid "ds.ai.apps.allow-edit"
+msgstr "Izinkan mengedit"
+
 msgid "ds.ai.apps.meta-used"
 msgstr "Terakhir dipakai %s"
 

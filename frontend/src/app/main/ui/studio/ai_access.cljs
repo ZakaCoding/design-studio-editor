@@ -34,6 +34,10 @@
   unavailable. Starting a connection does not go there."
   "/studio/")
 
+(def ^:private assistants-uri
+  "The list of connected assistants in Studio, with the access of each."
+  "/studio/#agents")
+
 (defn page-view
   "What the page shows for the shell `state` and the profile's MCP switch:
 
@@ -157,6 +161,13 @@
      (when (some? (:access app))
        [:span {:class (stl/css :access)}
         (if (ai/can-edit? app) (tr "ds.ai.apps.edit") (tr "ds.ai.apps.view"))])
+     ;; Chat apps usually ask for view only; Studio is where the member
+     ;; changes that (zakacoding-cloud #133).
+     (when (= "read" (:access app))
+       [:a {:class (stl/css :allow-edit)
+            :href assistants-uri
+            :data-testid "ds-ai-allow-edit"}
+        (tr "ds.ai.apps.allow-edit")])
      [:button {:class (stl/css :revoke)
                :type "button"
                :data-testid "ds-ai-revoke"
