@@ -106,6 +106,17 @@
                           :font-weight (d/nilv (obj/get variant "fontWeight") (:weight default-variant))}]
               (st/emit! (dwt/update-text-range range-id start end values)))))))))
 
+;; DS: a search used to return the first font that contains the text, in the
+;; order of a hash map: "Inter" gave Inter Tight, "Roboto" gave Roboto Mono.
+(defn search-fonts
+  "Fonts whose `attr` (`:id` or `:name`) contains `query`, the closest first.
+  Only an exact match is as short as the query itself, so it leads."
+  [fonts attr query]
+  (let [query (str/lower (str/trim query))]
+    (->> fonts
+         (filter #(str/includes? (str/lower (get % attr)) query))
+         (sort-by (juxt (comp count attr) attr)))))
+
 (defn fonts-subcontext
   [plugin-id]
   (obj/reify {:name "PenpotFontsSubcontext"}
@@ -125,8 +136,8 @@
         (u/not-valid plugin-id :findbyId id)
 
         :else
-        (->> (vals @fonts/fontsdb)
-             (d/seek #(str/includes? (str/lower (:id %)) (str/lower id)))
+        (->> (search-fonts (vals @fonts/fontsdb) :id id)
+             (first)
              (font-proxy plugin-id))))
 
     :findByName
@@ -136,22 +147,20 @@
         (u/not-valid plugin-id :findByName name)
 
         :else
-        (->> (vals @fonts/fontsdb)
-             (d/seek #(str/includes? (str/lower (:name %)) (str/lower name)))
+        (->> (search-fonts (vals @fonts/fontsdb) :name name)
+             (first)
              (font-proxy plugin-id))))
 
     :findAllById
     (fn [id]
       (cond
         (not (string? id))
-        (u/not-valid plugin-id :findAllById name)
+        (u/not-valid plugin-id :findAllById id)
 
         :else
         (format/format-array
-         (fn [font]
-           (when (str/includes? (str/lower (:id font)) (str/lower id))
-             (font-proxy plugin-id font)))
-         (vals @fonts/fontsdb))))
+         (partial font-proxy plugin-id)
+         (search-fonts (vals @fonts/fontsdb) :id id))))
 
     :findAllByName
     (fn [name]
@@ -161,7 +170,5 @@
 
         :else
         (format/format-array
-         (fn [font]
-           (when (str/includes? (str/lower (:name font)) (str/lower name))
-             (font-proxy plugin-id font)))
-         (vals @fonts/fontsdb))))))
+         (partial font-proxy plugin-id)
+         (search-fonts (vals @fonts/fontsdb) :name name))))))
