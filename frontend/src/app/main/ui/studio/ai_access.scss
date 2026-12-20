@@ -2,7 +2,11 @@
 
 @use "studio/ds" as ds;
 
-// The not-connected and unavailable states (unchanged from F4-B).
+.visually-hidden {
+  @include ds.visually-hidden;
+}
+
+// The steps and the unavailable state (unchanged from F4-B).
 .card {
   display: flex;
   flex-direction: column;
@@ -299,6 +303,26 @@
   border-radius: ds.token("radius-sm");
   font-family: var(--ds-font-mono);
   overflow-wrap: anywhere;
+}
+
+// What to tell the assistant first: the sentence, as a quote, and its button.
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: ds.token("space-12");
+  padding: 12px ds.dense("card-pad-x");
+}
+
+.first-sentence {
+  @include ds.type("body");
+
+  flex: 1 1 240px;
+  min-inline-size: 0;
+  margin: 0;
+  padding-inline-start: ds.token("space-12");
+  border-inline-start: 2px solid ds.token("border-strong");
+  color: ds.token("text-primary");
 }
 
 // Craft: one row; the label is one word, the text takes the room.

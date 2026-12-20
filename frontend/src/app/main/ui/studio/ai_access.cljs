@@ -1,31 +1,32 @@
 ;; Design Studio (F1 · 10 "Akses AI"): the content of Settings > AI access.
-;; Not connected: the two-step Connect flow of the dashboard (F4-A). Connected:
-;; the switch card, the connected apps, the Craft credits and the privacy note
-;; of the board. Unavailable: a link to Studio. State comes from
-;; `GET /studio/api/editor-shell/state` (shell-state); only booleans, the app
-;; names and dates, and the `member` summary are read. No token, key or link
-;; is ever shown or fetched here.
+;; No AI app yet: the two-step Connect flow (F4-A), on step 1 or on step 2.
+;; Connected: the switch card, the connected apps, a first sentence for the
+;; assistant, the Craft credits and the privacy note of the board.
+;; Unavailable: a link to Studio. State comes from
+;; `GET /studio/api/editor-shell/state` (shell-state, ai-state); only
+;; booleans, the app names and dates, and the `member` summary are read. No
+;; token, key or link is ever shown or fetched here.
 
 (ns app.main.ui.studio.ai-access
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.data :as d]
-   [app.main.broadcast :as mbc]
-   [app.main.data.modal :as modal]
-   [app.main.data.profile :as du]
+   [app.common.data.macros :as dm]
    [app.main.refs :as refs]
    [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.ds.foundations.assets.icon :as i]
+   [app.main.ui.studio.ai-state :as ai]
    [app.main.ui.studio.dashboard.connect :as connect]
    [app.main.ui.studio.dashboard.connect-card :as cc]
    [app.main.ui.studio.dashboard.rules :as rules]
    [app.main.ui.studio.ds :as sds]
+   [app.main.ui.studio.last-file :as last-file]
    [app.main.ui.studio.settings-shell.account :as acc]
    [app.main.ui.studio.settings-shell.page :refer [card* row*]]
    [app.main.ui.studio.shell-state :as ss]
    [app.util.clipboard :as clipboard]
-   [app.util.i18n :as i18n :refer [tr]]
+   [app.util.i18n :refer [tr]]
    [rumext.v2 :as mf]))
 
 (def manage-uri
@@ -33,27 +34,31 @@
   unavailable. Starting a connection does not go there."
   "/studio/")
 
-(defn access-status
-  "Which of the four states the card shows, from the shell state map:
-  :loading (nil), :unavailable (the server could not answer, or this account has
-  no AI access), :connected or :not-connected."
-  [state]
+(defn page-view
+  "What the page shows for the shell `state` and the profile's MCP switch:
+
+  - `:loading`     Studio did not answer yet
+  - `:unavailable` it could not answer, or this account has no AI access
+  - `:steps`       no AI app yet: the two-step flow
+  - `:paused`      AI was turned off; the apps are listed again when it is on
+  - `:connected`   an AI app is connected"
+  [state mcp-enabled]
   (cond
-    (nil? state)                :loading
-    (not (true? (:aiAccess state))) :unavailable
-    (true? (:connected state))  :connected
-    :else                       :not-connected))
+    (nil? state)
+    :loading
 
-(defn starts-connect-flow?
-  "True when the card hosts the Connect flow instead of linking to Studio."
-  [status]
-  (= :not-connected status))
+    (not (true? (:aiAccess state)))
+    :unavailable
 
-(def ^:private status-copy
-  {:connected     {:tone "success" :badge "ds.ai-access.connected"
-                   :text "ds.ai-access.connected-text" :cta "ds.ai-access.manage"}
-   :unavailable   {:tone "neutral" :badge "ds.ai-access.unavailable"
-                   :text "ds.ai-access.unavailable-text" :cta "ds.ai-access.manage"}})
+    (= :app-connected (ai/status state mcp-enabled))
+    :connected
+
+    (and (false? mcp-enabled)
+         (= :app-connected (ai/status state true)))
+    :paused
+
+    :else
+    :steps))
 
 ;; --- Pure helpers
 
@@ -78,34 +83,6 @@
   [{:keys [left total]}]
   (when (and (number? left) (number? total) (pos? total))
     (-> (/ left total) (max 0) (min 1))))
-
-(defn- locale-tag [] (if (= "id" (deref i18n/locale)) "id-ID" "en-US"))
-
-(defn- parse-date
-  [value]
-  (when (or (string? value) (number? value))
-    (let [date (js/Date. value)]
-      (when-not (js/isNaN (.getTime date)) date))))
-
-(defn- short-date
-  "\"9 Nov\". Through Intl.DateTimeFormat: inside the editor
-  Date.prototype.toLocaleDateString is replaced by toDateString upstream,
-  which printed \"Mon Nov 09 2026\"."
-  [value]
-  (when-let [date (parse-date value)]
-    (.format (js/Intl.DateTimeFormat. (locale-tag) #js {:day "numeric" :month "short"}) date)))
-
-(defn- ago
-  [value]
-  (when-let [date (parse-date value)]
-    (let [secs (js/Math.round (/ (- (.getTime date) (js/Date.now)) 1000))
-          fmt  (js/Intl.RelativeTimeFormat. (locale-tag) #js {:numeric "auto"})
-          abs  (js/Math.abs secs)]
-      (cond
-        (< abs 60)     (.format fmt secs "second")
-        (< abs 3600)   (.format fmt (js/Math.round (/ secs 60)) "minute")
-        (< abs 86400)  (.format fmt (js/Math.round (/ secs 3600)) "hour")
-        :else          (.format fmt (js/Math.round (/ secs 86400)) "day")))))
 
 (defn- plan-name
   [plan]
@@ -160,14 +137,13 @@
 (mf/defc app-row*
   {::mf/private true}
   [{:keys [app on-revoke]}]
-  (let [label    (or (:name app) (tr "ds.ai.apps.generic"))
-        since    (short-date (:connectedAt app))
-        used     (ago (:lastUsedAt app))
-        access   (:access app)
-        info     (cond
-                   (and since used) (tr "ds.ai.apps.meta" since used)
-                   since            (tr "ds.ai.apps.meta-since" since)
-                   :else            (tr "ds.ai.apps.generic-meta"))]
+  (let [label (:name app)
+        since (ai/short-date (:connectedAt app))
+        used  (ai/ago (:lastUsedAt app))
+        info  (cond
+                (and since used) (tr "ds.ai.apps.meta" since used)
+                since            (tr "ds.ai.apps.meta-since" since)
+                used             (tr "ds.ai.apps.meta-used" used))]
     [:li {:class (stl/css :app) :data-testid "ds-ai-app"}
      [:span {:class (stl/css-case :avatar true
                                   :avatar-claude (= "claude" (app-tone (:name app)))
@@ -176,10 +152,11 @@
       (app-initial label)]
      [:div {:class (stl/css :app-text)}
       [:p {:class (stl/css :app-name)} label]
-      [:p {:class (stl/css :app-meta)} info]]
-     (when (some? access)
+      (when (some? info)
+        [:p {:class (stl/css :app-meta)} info])]
+     (when (some? (:access app))
        [:span {:class (stl/css :access)}
-        (if (= access "edit") (tr "ds.ai.apps.edit") (tr "ds.ai.apps.view"))])
+        (if (ai/can-edit? app) (tr "ds.ai.apps.edit") (tr "ds.ai.apps.view"))])
      [:button {:class (stl/css :revoke)
                :type "button"
                :data-testid "ds-ai-revoke"
@@ -221,6 +198,33 @@
                           :on-click on-copy}
           (if @copied* (tr "ds.connect.copied") (tr "ds.connect.copy"))]]])]))
 
+(mf/defc first-sentence*
+  "What to say to the assistant first, and the way back to the design it
+  will look at: the AI works in the tab that has the file open."
+  {::mf/private true}
+  []
+  (let [sentence (tr "ds.ai.first.sentence")
+        back     (last-file/use-back)
+        [copied? on-copy] (cc/use-copy sentence)]
+    [:> card* {:title (tr "ds.ai.first.title")
+               :subtitle (tr "ds.ai.first.hint")
+               :test-id "ds-ai-first"
+               :foot (mf/html
+                      [:> sds/button* {:size "sm"
+                                       :data-testid "ds-ai-back"
+                                       :on-click (:on-click back)}
+                       (:label back)])}
+     [:div {:class (stl/css :first)}
+      [:p {:class (stl/css :first-sentence)} sentence]
+      [:> sds/button* {:variant "secondary"
+                       :size "sm"
+                       :icon-id i/clipboard
+                       :data-testid "ds-ai-first-copy"
+                       :on-click on-copy}
+       (if copied? (tr "ds.connect.copied") (tr "ds.connect.copy"))]
+      [:span {:class (stl/css :visually-hidden) :role "status"}
+       (when copied? (tr "ds.connect.copied"))]]]))
+
 (mf/defc craft-card*
   "P3D: Craft in one row (the Account panel already shows the meter)."
   {::mf/private true}
@@ -228,7 +232,7 @@
   (let [credits (:credits member)
         ratio   (credits-ratio credits)
         plan    (plan-name (:plan member))
-        renews  (short-date (:renewsAt member))
+        renews  (ai/short-date (:renewsAt member))
         on-plans (mf/use-fn #(st/emit! (rt/nav :settings-subscription)))]
     [:> card* {:class (stl/css :craft) :test-id "ds-ai-craft"}
      [:> row* {:label (tr "ds.ai.craft.title")
@@ -263,45 +267,21 @@
      (tr "ds.ai.privacy.history") " →"]]])
 
 (mf/defc connected-view*
+  "`is-on` is false while AI is turned off: only its switch shows then."
   {::mf/private true}
-  [{:keys [state]}]
-  (let [tokens*  (mf/deref refs/access-tokens)
-        profile  (mf/deref refs/profile)
-        paused?  (false? (-> profile :props :mcp-enabled))
-        on?      (not paused?)
-        busy*    (mf/use-state false)
+  [{:keys [state apps is-on]}]
+  (let [busy*    (mf/use-state false)
         problem* (mf/use-state nil)
 
-        apps     (let [apps (:apps state)]
-                   (if (and (sequential? apps) (seq apps)) apps [{}]))
-
-        do-revoke
-        (mf/use-fn
-         (mf/deps tokens*)
-         (fn []
-           (doseq [token (filter #(= "mcp" (:type %)) tokens*)]
-             (st/emit! (du/delete-access-token
-                        (with-meta {:id (:id token)}
-                          {:on-success #(st/emit! (du/fetch-access-tokens))}))))
-           (st/emit! (du/update-profile-props {:mcp-enabled false})
-                     (mbc/event :mcp/disable {}))))
-
         on-revoke
-        (mf/use-fn
-         (mf/deps do-revoke)
-         (fn []
-           (st/emit! (modal/show {:type :confirm
-                                  :title (tr "ds.ai.revoke.title")
-                                  :message (tr "ds.ai.revoke.message")
-                                  :accept-label (tr "ds.ai.apps.revoke")
-                                  :on-accept do-revoke}))))
+        (mf/use-fn #(connect/confirm-turn-off! nil))
 
         on-toggle
         (mf/use-fn
-         (mf/deps on? on-revoke)
+         (mf/deps is-on)
          (fn [_]
-           (if on?
-             (on-revoke)
+           (if ^boolean is-on
+             (connect/confirm-turn-off! nil)
              (do
                (reset! busy* true)
                (reset! problem* nil)
@@ -311,11 +291,11 @@
                             (when-not (= :connected outcome)
                               (reset! problem* outcome)))))))))]
     [:div {:class (stl/css :connected)}
-     [:> switch-card* {:on? on?
+     [:> switch-card* {:on? is-on
                        :busy? (deref busy*)
                        :problem (deref problem*)
                        :on-toggle on-toggle}]
-     (when on?
+     (when ^boolean is-on
        ;; P3D: the apps are 48 px rows of one card, "Connect another app"
        ;; in its foot.
        [:> card* {:title (tr "ds.ai.apps.title")
@@ -324,37 +304,69 @@
         [:ul {:class (stl/css :app-list)}
          (for [[idx app] (d/enumerate apps)]
            [:> app-row* {:key idx :app app :on-revoke on-revoke}])]])
+     (when ^boolean is-on
+       [:> first-sentence* {}])
      (when (true? (:craft state))
        [:> craft-card* {:member (:member state)}])
      [:> privacy-note* {}]]))
 
 (mf/defc ai-access-card*
   []
-  (let [state  (ss/use-state)
-        status (access-status state)
-        copy   (get status-copy status)]
-    (cond
-      (starts-connect-flow? status)
-      ;; The same card as the dashboard: step 1 is one click here, in the
-      ;; editor; step 2 is the address to paste in the assistant.
-      [:div {:class (stl/css :connect) :data-testid "ds-ai-access" :data-status "not-connected"}
-       [:> cc/connect-card* {}]]
+  (let [state    (ss/use-state)
+        profile  (mf/deref refs/profile)
+        view     (page-view state (dm/get-in profile [:props :mcp-enabled]))
+        apps     (ai/apps state)
+        app-name (:name (first apps))
+        was-ref  (mf/use-ref nil)
+        news*    (mf/use-state nil)]
 
-      (= status :connected)
-      [:> connected-view* {:state state}]
+    ;; Asked fresh when the page opens, and again when the member comes back
+    ;; from the AI app: an app may have been added or removed there.
+    (mf/with-effect []
+      (ss/refresh!))
 
-      (some? copy)
-      [:> sds/card* {:class (stl/css :card)
-                     :padding "md"
-                     :data-testid "ds-ai-access"
-                     :data-status (name status)}
-       [:div {:class (stl/css :head)}
-        [:h3 {:class (stl/css :title)} (tr "ds.ai-access.title")]
-        [:> sds/badge* {:tone (:tone copy)}
-         (tr (:badge copy))]]
-       [:p {:class (stl/css :text)} (tr (:text copy))]
-       [:div
-        [:> sds/button* {:variant "secondary"
-                         :to manage-uri
-                         :data-testid "ds-ai-access-manage"}
-         (tr (:cta copy))]]])))
+    (ss/use-refresh-on-focus true)
+
+    ;; The steps turn into the connected view by themselves; a screen reader
+    ;; hears it too.
+    (mf/with-effect [view app-name]
+      (when (and (= view :connected)
+                 (= :steps (mf/ref-val was-ref)))
+        (reset! news* app-name))
+      (mf/set-ref-val! was-ref view))
+
+    [:*
+     [:span {:class (stl/css :visually-hidden) :role "status"}
+      (when (and (= view :connected) (some? (deref news*)))
+        (tr "ds.ai.connected-news" (deref news*)))]
+
+     (cond
+       (= view :loading)
+       nil
+
+       (= view :steps)
+       [:div {:class (stl/css :connect)
+              :data-testid "ds-ai-access"
+              :data-status "not-connected"}
+        [:> cc/connect-card* {}]]
+
+       (or (= view :connected) (= view :paused))
+       [:> connected-view* {:state state
+                            :apps apps
+                            :is-on (= view :connected)}]
+
+       :else
+       [:> sds/card* {:class (stl/css :card)
+                      :padding "md"
+                      :data-testid "ds-ai-access"
+                      :data-status "unavailable"}
+        [:div {:class (stl/css :head)}
+         [:h3 {:class (stl/css :title)} (tr "ds.ai-access.title")]
+         [:> sds/badge* {:tone "neutral"}
+          (tr "ds.ai-access.unavailable")]]
+        [:p {:class (stl/css :text)} (tr "ds.ai-access.unavailable-text")]
+        [:div
+         [:> sds/button* {:variant "secondary"
+                          :to manage-uri
+                          :data-testid "ds-ai-access-manage"}
+          (tr "ds.ai-access.manage")]]])]))

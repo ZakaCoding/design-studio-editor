@@ -6461,7 +6461,7 @@ msgid "ds.connect.title"
 msgstr "Sambungkan AI kamu ke Design Studio"
 
 msgid "ds.connect.lead"
-msgstr "Dua langkah dari halaman ini. Tidak perlu membuka Settings, Integrations atau /studio."
+msgstr "Dua langkah, semuanya di halaman ini."
 
 msgid "ds.connect.progress"
 msgstr "%s dari 2 selesai"
@@ -6473,10 +6473,10 @@ msgid "ds.connect.step-1.title"
 msgstr "Aktifkan AI untuk desainmu"
 
 msgid "ds.connect.step-1.text"
-msgstr "Satu klik: MCP menyala, kunci tersimpan terenkripsi, editor tersambung sendiri."
+msgstr "Satu klik: MCP menyala, kunci tersimpan terenkripsi, dan editor siap dengan sendirinya."
 
 msgid "ds.connect.step-1.done"
-msgstr "Satu klik. Design Studio menyalakan MCP di akunmu, menyimpan kuncinya terenkripsi, dan menyambungkan editor sendiri setiap kali file terbuka."
+msgstr "Design Studio sudah menyalakan MCP di akunmu dan menyimpan kuncinya terenkripsi. Editor siap setiap kali file terbuka."
 
 msgid "ds.connect.step-1.cta"
 msgstr "Aktifkan AI"
@@ -6485,7 +6485,7 @@ msgid "ds.connect.step-1.switch"
 msgstr "AI untuk desainmu"
 
 msgid "ds.connect.step-1.active"
-msgstr "Aktif · editor tersambung otomatis"
+msgstr "Aktif · editor siap"
 
 msgid "ds.connect.step-2.title"
 msgstr "Sambungkan aplikasi AI kamu"
@@ -6524,13 +6524,13 @@ msgid "ds.connect.hint.other"
 msgstr "Di klien MCP kamu: tambah server remote dengan link ini, lalu masuk saat diminta."
 
 msgid "ds.connect.waiting.claude"
-msgstr "Menunggu Claude… jadi hijau sendiri saat tersambung"
+msgstr "Menunggu Claude… halaman ini berubah sendiri"
 
 msgid "ds.connect.waiting.codex"
-msgstr "Menunggu Codex… jadi hijau sendiri saat tersambung"
+msgstr "Menunggu Codex… halaman ini berubah sendiri"
 
 msgid "ds.connect.waiting.other"
-msgstr "Menunggu aplikasi AI kamu… jadi hijau sendiri saat tersambung"
+msgstr "Menunggu aplikasi AI-mu… halaman ini berubah sendiri"
 
 msgid "ds.connect.copy"
 msgstr "Salin"
@@ -6540,9 +6540,6 @@ msgstr "Tersalin"
 
 msgid "ds.connect.guide"
 msgstr "Panduan"
-
-msgid "ds.connect.done"
-msgstr "Selesai"
 
 msgid "ds.connect.error.session"
 msgstr "Sesi editor Anda berubah. Muat ulang halaman ini, lalu coba lagi."
@@ -6682,14 +6679,8 @@ msgstr "Lihat semua →"
 msgid "ds.ai-access.title"
 msgstr "Akses AI"
 
-msgid "ds.ai-access.connected"
-msgstr "Terhubung"
-
 msgid "ds.ai-access.unavailable"
 msgstr "Tidak tersedia"
-
-msgid "ds.ai-access.connected-text"
-msgstr "Asisten AI Anda terhubung ke editor ini. Anda bisa menjeda atau mengubah sambungan kapan saja."
 
 msgid "ds.ai-access.unavailable-text"
 msgstr "Akses AI belum tersedia untuk akun ini saat ini. Buka Design Studio untuk melihat alasannya."
@@ -6707,9 +6698,6 @@ msgstr "Persegi, garis, dan panah"
 
 msgid "ds.workspace.toolbar.paths"
 msgstr "Pena dan kurva"
-
-msgid "ds.workspace.mcp.setup"
-msgstr "Atur akses AI"
 
 msgid "ds.workspace.share"
 msgstr "Bagikan"
@@ -6947,12 +6935,6 @@ msgstr "Nyalakan lagi supaya aplikasi AI-mu bisa tersambung."
 msgid "ds.ai.apps.title"
 msgstr "Aplikasi tersambung"
 
-msgid "ds.ai.apps.generic"
-msgstr "Asisten AI kamu"
-
-msgid "ds.ai.apps.generic-meta"
-msgstr "Tersambung ke editor ini"
-
 msgid "ds.ai.apps.meta"
 msgstr "Tersambung %s · dipakai %s"
 
@@ -6960,10 +6942,10 @@ msgid "ds.ai.apps.meta-since"
 msgstr "Tersambung %s"
 
 msgid "ds.ai.apps.view"
-msgstr "Lihat saja"
+msgstr "Bisa melihat"
 
 msgid "ds.ai.apps.edit"
-msgstr "Lihat + edit"
+msgstr "Bisa mengedit"
 
 msgid "ds.ai.apps.revoke"
 msgstr "Cabut"
@@ -7062,9 +7044,6 @@ msgstr "Akses AI"
 
 msgid "ds.settings.craft-side"
 msgstr "Craft"
-
-msgid "ds.connect.chip.on"
-msgstr "AI aktif"
 
 msgid "ds.connect.chip.app"
 msgstr "AI aktif · %s"
@@ -7585,3 +7564,67 @@ msgstr "Segera hadir"
 
 msgid "ds.release-notes.done"
 msgstr "Selesai"
+
+# Design Studio (AI access: one status, three states)
+msgid "ds.ai.state.start"
+msgstr "Sambungkan AI-mu"
+
+msgid "ds.ai.state.progress"
+msgstr "1 dari 2"
+
+msgid "ds.ai.state.waiting"
+msgstr "1 dari 2: sambungkan aplikasi AI-mu"
+
+msgid "ds.ai.connected-news"
+msgstr "%s sudah tersambung."
+
+msgid "ds.ai.apps.meta-used"
+msgstr "Terakhir dipakai %s"
+
+msgid "ds.ai.first.title"
+msgstr "Kalimat pertama untuk AI-mu"
+
+msgid "ds.ai.first.hint"
+msgstr "Buka desainmu, lalu kirim ini ke aplikasi AI-mu. AI bekerja di tab tempat desain itu terbuka."
+
+msgid "ds.ai.first.sentence"
+msgstr "Lihat desain yang sedang kubuka di Design Studio dan jelaskan isi halamannya."
+
+msgid "ds.back.design"
+msgstr "Kembali ke desainmu"
+
+msgid "ds.back.files"
+msgstr "Ke file kamu"
+
+msgid "ds.home.connect.start"
+msgstr "Biarkan Claude, Codex, atau aplikasi AI lain melihat dan mengedit desainmu. Dua langkah."
+
+msgid "ds.home.connect.waiting"
+msgstr "Editor sudah siap. Tinggal aplikasi AI-mu."
+
+msgid "ds.home.connect.cta"
+msgstr "Mulai"
+
+msgid "ds.home.connect.continue"
+msgstr "Lanjutkan"
+
+msgid "ds.workspace.mcp.waiting"
+msgstr "AI: 1 dari 2"
+
+msgid "ds.workspace.mcp.not-here"
+msgstr "bukan di sini"
+
+msgid "ds.workspace.mcp.tab-on"
+msgstr "AI-mu bekerja di tab ini"
+
+msgid "ds.workspace.mcp.tab-joining"
+msgstr "Menyiapkan tab ini…"
+
+msgid "ds.workspace.mcp.tab-away"
+msgstr "AI-mu belum bisa membuka tab ini"
+
+msgid "ds.workspace.mcp.tab-ready"
+msgstr "Tab ini siap untuk AI-mu"
+
+msgid "ds.workspace.mcp.tab-off"
+msgstr "Tab ini belum siap untuk AI-mu"

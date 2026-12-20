@@ -4,9 +4,9 @@
 //
 // Copyright (c) ZakaCoding
 
-// Dashboard "Connect AI": the two-step card (F1 · 03, 03b, 12; board
-// "Kartu Sambungkan AI", 1112 × 236) and the status bar it shrinks to
-// (F1 · 03c; "Bar AI tersambung", 1112 × 56).
+// "Connect AI": the two-step card of Settings > AI access (F1 · 03, 03b, 12;
+// board "Kartu Sambungkan AI", 1112 × 236) and the chip of the dashboard's
+// top bar. Green means an AI app is connected, so the card has none.
 
 @use "studio/ds" as ds;
 
@@ -75,22 +75,6 @@
   font-weight: ds.token("weight-medium");
   line-height: 1.2;
   white-space: nowrap;
-}
-
-.card-close {
-  @include ds.control-reset;
-  @include ds.focusable;
-
-  flex: none;
-  height: 28px;
-  padding: 0 ds.token("space-16");
-  border: 1px solid ds.token("border-strong");
-  border-radius: ds.token("radius-pill");
-  background: ds.token("bg-panel");
-  color: ds.token("text-primary");
-  font-size: ds.token("size-12");
-  font-weight: ds.token("weight-semibold");
-  line-height: 1.2;
 }
 
 // --- Steps, side by side
@@ -164,12 +148,8 @@
 
 .step-one-done {
   padding: 14px 13px 11px 15px;
-  border: 1px solid ds.token("status-success-border");
-  background: ds.token("status-success-bg");
-
-  .mark {
-    background: ds.token("status-success");
-  }
+  border: 1px solid ds.token("border-default");
+  background: ds.token("bg-subtle");
 }
 
 .step-text {
@@ -192,7 +172,7 @@
   background: ds.token("border-strong");
 
   &[aria-checked="true"] {
-    background: ds.token("status-success");
+    background: ds.token("accent-default");
   }
 
   &[aria-busy="true"] {
@@ -253,7 +233,7 @@
   align-items: center;
   gap: 6px;
   margin: 3px 0 0;
-  color: ds.token("status-success-text");
+  color: ds.token("text-primary");
   font-size: ds.token("size-11");
   font-weight: ds.token("weight-semibold");
   line-height: 1.2;
@@ -521,13 +501,4 @@
 .chip-text {
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-// First row of Penpot's projects list.
-.home-row {
-  padding: ds.token("space-16") ds.token("space-4") ds.token("space-8");
-
-  &:empty {
-    display: none;
-  }
 }

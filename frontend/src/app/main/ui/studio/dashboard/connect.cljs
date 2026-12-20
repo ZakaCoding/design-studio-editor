@@ -18,60 +18,31 @@
   3. turn the MCP switch of the profile on, so an open file connects.
 
   The key is a local value of that one call. It is never put in a URL, the
-  app state, browser storage, the DOM or a log line."
+  app state, browser storage, the DOM or a log line.
+
+  Who is connected is not asked here: see `app.main.ui.studio.shell-state`
+  and `app.main.ui.studio.ai-state`."
   (:require
    [app.common.time :as ct]
    [app.config :as cf]
    [app.main.broadcast :as mbc]
+   [app.main.data.modal :as modal]
    [app.main.data.profile :as du]
    [app.main.repo :as rp]
    [app.main.store :as st]
    [app.main.ui.studio.dashboard.rules :as rules]
    [app.main.ui.studio.shell-client :as shell]
+   [app.main.ui.studio.shell-state :as ss]
+   [app.util.i18n :refer [tr]]
    [beicon.v2.core :as rx]
-   [cuerdas.core :as str]))
+   [cuerdas.core :as str]
+   [potok.v2.core :as ptk]))
 
 (def ^:private api-uri "/studio/api/editor-shell/")
 (def ^:private shell-header "X-Design-Studio-Shell")
 (def guide-uri cf/mcp-help-center-uri)
 
 ;; --- Studio
-
-(defn- json->status
-  [data]
-  (when (object? data)
-    (let [assistant (unchecked-get data "assistant")]
-      {:ai-access       (true? (unchecked-get data "aiAccess"))
-       :connected       (true? (unchecked-get data "connected"))
-       ;; A Studio that says which AI app is connected has the field, with
-       ;; null for none.
-       :assistant-known (not (undefined? assistant))
-       :assistant       (when (and (object? assistant)
-                                   (string? (unchecked-get assistant "name")))
-                          {:name   (unchecked-get assistant "name")
-                           :access (if (= "write" (unchecked-get assistant "access"))
-                                     :write
-                                     :read)})})))
-
-(defn fetch-status
-  "A promise of `{:ai-access :connected :assistant-known :assistant}`
-  (`:assistant` is `{:name :access}` of the AI app that connected last, or
-  nil), or nil when Studio
-  can't say (signed out, Studio away). Never rejects. Asked fresh, because
-  the card must not claim a connection that was removed."
-  []
-  (-> (js/fetch (str api-uri "state")
-                #js {:credentials "same-origin"
-                     :headers (js-obj shell-header "1")})
-      (.then (fn [response]
-               (when (.-ok response)
-                 (.json response))))
-      (.then (fn [data]
-               ;; The other widgets read this answer from the tab's cache.
-               (when (object? data)
-                 (shell/store-set! :session "state" #js {:at (js/Date.now) :value data}))
-               (json->status data)))
-      (.catch (constantly nil))))
 
 (defn- store-connection
   "A promise of `:connected` or a `rules/failure` keyword. `mcp-key` goes in the
@@ -133,10 +104,44 @@
                  ;; As Settings > Integrations does after it creates a key:
                  ;; the profile switch, then the open editor tabs.
                  (st/emit! (du/update-profile-props {:mcp-enabled true})
-                           (mbc/event :mcp/enable {})))
+                           (mbc/event :mcp/enable {}))
+                 (ss/refresh-after-change!))
                outcome))
       ;; The RPC error may describe the request; nothing of it is shown.
       (.catch (constantly :failed))))
+
+(defn- turn-off
+  "Turns AI off for the account: the profile switch and the open editor
+  tabs, then its MCP key, so that no AI app reaches a design. The keys are
+  asked for here, because the list Settings loaded is older than a key
+  step 1 has just made."
+  []
+  (ptk/reify ::turn-off
+    ptk/WatchEvent
+    (watch [_ _ _]
+      (rx/concat
+       (rx/of (du/update-profile-props {:mcp-enabled false})
+              (mbc/event :mcp/disable {}))
+       (->> (rp/cmd! :get-access-tokens)
+            (rx/mapcat
+             (fn [tokens]
+               (->> (rx/from (filterv #(= "mcp" (:type %)) tokens))
+                    (rx/map (fn [{:keys [id]}]
+                              (du/delete-access-token
+                               (with-meta {:id id}
+                                 {:on-success #(st/emit! (du/fetch-access-tokens))}))))))))))))
+
+(defn confirm-turn-off!
+  "Asks first: turning AI off cuts off every app at once. `on-off` (or nil)
+  is called when the member says yes."
+  [on-off]
+  (st/emit! (modal/show {:type :confirm
+                         :title (tr "ds.ai.revoke.title")
+                         :message (tr "ds.ai.revoke.message")
+                         :accept-label (tr "ds.ai.apps.revoke")
+                         :on-accept (fn [_]
+                                      (when (some? on-off) (on-off))
+                                      (st/emit! (turn-off)))})))
 
 (def guides
   "The setup guide of each AI app step 2 offers."

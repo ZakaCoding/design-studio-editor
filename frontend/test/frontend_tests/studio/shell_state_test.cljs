@@ -2,7 +2,51 @@
   (:require
    [app.main.ui.studio.plans :as plans]
    [app.main.ui.studio.shell-state :as ss]
-   [cljs.test :as t :include-macros true]))
+   [app.util.http :as http]
+   [beicon.v2.core :as rx]
+   [cljs.test :as t :include-macros true]
+   [frontend-tests.helpers.mock :as mock]))
+
+(t/deftest what-a-refresh-leaves
+  (let [good {:aiAccess true :connected true :apps []}]
+    (t/testing "a new answer replaces the old one"
+      (t/is (= good (ss/next-state nil good)))
+      (t/is (= good (ss/next-state {} good)))
+      (t/is (= {:aiAccess false} (ss/next-state good {:aiAccess false}))))
+    (t/testing "the same answer is the same value: nothing renders again"
+      (t/is (identical? good (ss/next-state good (into {} good)))))
+    (t/testing "a failed request keeps the last good answer"
+      (t/is (identical? good (ss/next-state good nil))))
+    (t/testing "and is \"cannot say\" when there was none"
+      (t/is (= {} (ss/next-state nil nil)))
+      (t/is (= {} (ss/next-state {} nil))))))
+
+(t/deftest one-request-at-a-time
+  (let [asked   (atom [])
+        answer! (fn [n response]
+                  (let [subject (nth @asked n)]
+                    (rx/push! subject response)
+                    (rx/end! subject)))]
+    (with-redefs [http/send! (mock/stub (fn [_]
+                                          (let [subject (rx/subject)]
+                                            (swap! asked conj subject)
+                                            subject)))]
+      (ss/refresh!)
+      (ss/refresh!)
+      (ss/refresh!)
+      (t/is (= 1 (count @asked)) "calls made meanwhile share the answer")
+      (answer! 0 {:status 200 :body #js {:aiAccess true}})
+      (t/is (= 1 (count @asked)))
+
+      (ss/refresh!)
+      (t/is (= 2 (count @asked)) "answered: the next call asks again")
+      (ss/refresh-after-change!)
+      (ss/refresh-after-change!)
+      (t/is (= 2 (count @asked)))
+      (answer! 1 {:status 503 :body nil})
+      (t/is (= 3 (count @asked)) "once more after a change, also after a failure")
+      (answer! 2 {:status 200 :body #js {:aiAccess true}})
+      (t/is (= 3 (count @asked))))))
 
 (t/deftest open-signup-detection
   (t/is (true? (ss/open? {:open true})))

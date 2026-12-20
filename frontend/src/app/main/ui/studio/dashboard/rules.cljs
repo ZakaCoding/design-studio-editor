@@ -36,29 +36,30 @@
   (str (str/rtrim (str origin) "/") "/studio/mcp"))
 
 (defn card-mode
-  "What the dashboard shows.
+  "What the two-step card shows.
 
   - `:hidden`    Studio can't say yet, MCP is off here, or no AI access
-  - `:card`      the two-step card, step 1 open (0 of 2)
-  - `:pairing`   the two-step card, step 1 done, step 2 open (1 of 2)
-  - `:connected` the slim status bar (F1 · 03c)
+  - `:card`      step 1 open (0 of 2)
+  - `:pairing`   step 1 done, step 2 open (1 of 2)
+  - `:connected` an AI app is connected: the card has nothing left to do
 
-  `status` is Studio's answer: `:ai-access`, `:connected` (the editor link
-  is stored: step 1), `:assistant` (the AI app that connected last, or
-  nil) and `:assistant-known` (false for a Studio that does not say which
-  app is connected: then a stored link counts as connected, as before).
-  `activated` is true once step 1 finished in this visit, `adding` while
-  the member connects one more app from the status bar."
-  [{:keys [enabled status activated adding]}]
+  `status` is `ai-state/status`. `activated` is true once step 1 finished
+  in this visit, so the card moves on before Studio was asked again."
+  [{:keys [enabled status activated]}]
   (cond
-    (not enabled)                        :hidden
-    (not (:ai-access status))            :hidden
-    (not (:connected status))            :card
-    adding                               :pairing
-    (some? (:assistant status))          :connected
-    (:assistant-known status)            :pairing
-    activated                            :pairing
-    :else                                :connected))
+    (not enabled)              :hidden
+    (nil? status)              :hidden
+    (= status :app-connected)  :connected
+    (= status :tab-ready)      :pairing
+    activated                  :pairing
+    :else                      :card))
+
+(defn connect-row?
+  "Whether the home shows its \"Connect your AI\" row: while `status` says
+  that something is left to do, unless the member closed it."
+  [status closed?]
+  (and (not closed?)
+       (contains? #{:not-started :tab-ready} status)))
 
 (defn steps-done
   "How many of the two steps are done in `mode` (\"1 dari 2 selesai\")."
@@ -77,17 +78,6 @@
 (def assistants
   "The AI apps step 2 offers, in the order of F1 · 03."
   [:claude :codex :other])
-
-(defn assistant-choice
-  "The app to preselect in step 2 for the name of the app that is already
-  connected (or nil)."
-  [assistant-name]
-  (let [n (str/lower (str assistant-name))]
-    (cond
-      (str/includes? n "codex")  :codex
-      (str/includes? n "claude") :claude
-      (str/blank? n)             :claude
-      :else                      :other)))
 
 (defn failure
   "Why step 1 did not finish, from Studio's answer."
