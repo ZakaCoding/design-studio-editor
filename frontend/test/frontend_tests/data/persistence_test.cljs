@@ -963,8 +963,9 @@
    (with-persistence
      (^:async fn [{:keys [file-id requests store]}]
        (ptk/emit! store (local-commit file-id))
-       (await (async/wait-for #(= :pending (get-in @store [:persistence :status]))
-                              "the edit shows as pending"))
+       ;; `wait-for` gives up long before the 200 ms.
+       (await (js/Promise. (fn [resolve] (js/setTimeout resolve 300))))
+       (t/is (= :pending (get-in @store [:persistence :status])))
        (t/is (empty? @requests) "nothing is sent yet")))))
 
 ;; Leave-page guard tests.
