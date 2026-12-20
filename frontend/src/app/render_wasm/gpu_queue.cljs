@@ -20,24 +20,36 @@
 ;; signals must not hold the render back for good.
 (def ^:const max-hold-ms 1000)
 
-;; :off (no fence, no flush), :fence (fences, never holds) or :hold.
-(defonce ^:private mode (atom :hold))
+;; :off (no fence at all), :fence (fences, never holds) or :hold. Off until
+;; `configure!` has run.
+(defonce ^:private mode (atom :off))
 (defonce ^:private limit (atom default-limit))
 (defonce ^:private fences (array))
 (defonce ^:private held-since (atom nil))
 
+;; Where the limiter is on unless the page asks otherwise. It relies on a
+;; fence being reached without an explicit flush; that was measured in Chrome
+;; only. In a browser where the fence is never reached the render would wait
+;; `max-hold-ms` again and again without any error, so everything else starts
+;; off until it has been measured there.
+(def ^:private measured-browsers #{:chrome :edge})
+
 (defn configure!
-  "From the `gpu_queue` query parameter: `off`, `fence`, or the number of
-   unreached fences from which a slice waits. Anything else keeps the default."
-  [raw]
+  "`raw` is the `gpu_queue` query parameter: `off`, `fence`, or the number of
+   unreached fences from which a slice waits; it wins over the default. Without
+   it (or with anything else) the limiter holds at `default-limit` in the
+   browsers it was measured in and is off elsewhere. `browser` is
+   `app.config/browser`."
+  [raw browser]
   (let [n (when (some? raw) (js/parseInt raw 10))]
+    (reset! limit default-limit)
     (cond
       (= raw "off")   (reset! mode :off)
       (= raw "fence") (reset! mode :fence)
       (and (number? n) (not (js/isNaN n)) (pos? n))
       (do (reset! mode :hold) (reset! limit n))
       :else
-      (do (reset! mode :hold) (reset! limit default-limit)))))
+      (reset! mode (if (contains? measured-browsers browser) :hold :off)))))
 
 (defn- usable?
   [^js gl]
@@ -85,9 +97,11 @@
         (pending gl)
         ;; No `gl.flush()` here. A fence followed by a flush made the browser
         ;; hold the next frame until the GPU had drawn the slice: measured on
-        ;; an Iris Xe (20 Dec 2026), every pan then ended with a frame of 0.3
-        ;; to 0.7 s (22 of 22), against none with the fence alone or the flush
-        ;; alone. The browser flushes at the end of the frame anyway.
+        ;; an Iris Xe in Chrome (20 Dec 2026), every pan then ended with a
+        ;; frame of 0.3 to 0.7 s (22 of 22), against none with the fence alone
+        ;; or the flush alone. Without the flush the fences were still reached
+        ;; there: in the zoom and pan runs none was given up on (0 of 156, 207
+        ;; and 66). Not measured in any other browser: see `measured-browsers`.
         (when-let [sync (.fenceSync gl (.-SYNC_GPU_COMMANDS_COMPLETE gl) 0)]
           (.push fences sync)))
       (reset-queue!))))

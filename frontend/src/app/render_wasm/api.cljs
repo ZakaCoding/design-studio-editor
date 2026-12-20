@@ -2547,7 +2547,7 @@
           (wasm-set-param-from-route-params-if-present :viewport_interest_area_threshold)
           (wasm-set-param-from-route-params-if-present :max_blocking_time_ms)
           ;; DS: `?gpu_queue=off|fence|<n>` (see `app.render-wasm.gpu-queue`).
-          (gpu-queue/configure! (get (rt/get-params @st/state) :gpu_queue))
+          (gpu-queue/configure! (get (rt/get-params @st/state) :gpu_queue) cf/browser)
           (wasm-set-param-from-route-params-if-present :node_batch_threshold)
           (wasm-set-param-from-route-params-if-present :blur_downscale_threshold)
 

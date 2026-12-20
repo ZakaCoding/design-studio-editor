@@ -26,9 +26,10 @@
                                :else 4))}))
 
 (defn- start!
-  [raw]
-  (q/reset-queue!)
-  (q/configure! raw))
+  ([raw] (start! raw :chrome))
+  ([raw browser]
+   (q/reset-queue!)
+   (q/configure! raw browser)))
 
 (t/deftest counts-fences-the-gpu-has-not-reached
   (start! nil)
@@ -68,6 +69,33 @@
     (t/is (= 0 (q/pending gl)))
     (t/is (false? (q/hold? gl false 0)))
     (start! "nonsense")
+    (dotimes [_ 2] (q/mark! gl))
+    (t/is (true? (q/hold? gl false 0)))))
+
+(t/deftest on-by-default-only-where-it-was-measured
+  (doseq [[browser on?] [[:chrome true] [:edge true] [:firefox false] [:safari false]
+                         [:safari-18 false] [:unknown false] [nil false]]]
+    (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+      (start! nil browser)
+      (dotimes [_ 3] (q/mark! gl))
+      (t/is (= (if on? 3 0) (q/pending gl)) (str browser))
+      (t/is (= on? (q/hold? gl false 0)) (str browser)))))
+
+(t/deftest the-parameter-wins-over-the-browser-default
+  (let [gl (fake-gl (atom #{}) (atom false) (atom #{}))]
+    (start! "2" :firefox)
+    (dotimes [_ 2] (q/mark! gl))
+    (t/is (true? (q/hold? gl false 0)))
+    (start! "fence" :safari)
+    (dotimes [_ 4] (q/mark! gl))
+    (t/is (= 4 (q/pending gl)))
+    (t/is (false? (q/hold? gl false 0)))
+    (start! "off" :chrome)
+    (dotimes [_ 4] (q/mark! gl))
+    (t/is (= 0 (q/pending gl)))
+    ;; A limit from the parameter does not stick to the next configuration.
+    (start! "5" :chrome)
+    (start! nil :chrome)
     (dotimes [_ 2] (q/mark! gl))
     (t/is (true? (q/hold? gl false 0)))))
 
