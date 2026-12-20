@@ -15,7 +15,8 @@
          :SIGNALED 3
          :UNSIGNALED 4
          :fenceSync (fn [_ _] (let [id (swap! n inc)] (swap! own conj id) id))
-         :flush (fn [] nil)
+         ;; `mark!` must not flush: see the comment there.
+         :flush (fn [] (throw (js/Error. "mark! must not call gl.flush")))
          :deleteSync (fn [_] nil)
          :isContextLost (fn [] @lost?)
          :getSyncParameter (fn [sync _]

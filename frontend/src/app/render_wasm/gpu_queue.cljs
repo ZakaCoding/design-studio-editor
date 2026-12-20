@@ -83,8 +83,12 @@
     (if (usable? gl)
       (do
         (pending gl)
+        ;; No `gl.flush()` here. A fence followed by a flush made the browser
+        ;; hold the next frame until the GPU had drawn the slice: measured on
+        ;; an Iris Xe (20 Dec 2026), every pan then ended with a frame of 0.3
+        ;; to 0.7 s (22 of 22), against none with the fence alone or the flush
+        ;; alone. The browser flushes at the end of the frame anyway.
         (when-let [sync (.fenceSync gl (.-SYNC_GPU_COMMANDS_COMPLETE gl) 0)]
-          (.flush gl)
           (.push fences sync)))
       (reset-queue!))))
 
