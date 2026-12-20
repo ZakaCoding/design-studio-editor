@@ -1,12 +1,16 @@
 // Font faces for the Design Studio type tokens.
 //
-// The four variable fonts (OFL) are the files /start already serves on the
-// same origin (`studio/public/frontdoor/assets/fonts` in zakacoding-cloud).
+// The families carry a "DS" prefix, as in `auth.scss`. "Inter", "Geist" and
+// "Funnel Display" are also Google fonts that a design can use: a face of ours
+// under the same name takes part when the canvas loads its fonts. When our file
+// cannot be loaded, the browser refuses a weight of the Google font as well;
+// Inter 400 was missing from the canvas that way (20 Dec 2026).
+//
+// The four variable fonts (OFL) ship in this image (`resources/fonts/studio`).
 // A browser only downloads a face when some rendered text uses it, so these
-// rules cost nothing while no DS component is on screen. Where the files are
-// missing (a bare local stack) the fallback stacks in `_ds-tokens.scss` apply.
+// rules cost nothing while no DS component is on screen.
 
-$base-path: "/start/assets/fonts" !default;
+$base-path: "../fonts/studio" !default;
 $latin: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD";
 
 @mixin face($family, $file, $weights) {
@@ -21,8 +25,8 @@ $latin: "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, 
 }
 
 @mixin faces {
-  @include face("Funnel Display", "funnel-display-latin-wght-normal.woff2", 300 800);
-  @include face("Geist", "geist-latin-wght-normal.woff2", 100 900);
-  @include face("Geist Mono", "geist-mono-latin-wght-normal.woff2", 100 900);
-  @include face("Inter", "inter-latin-wght-normal.woff2", 100 900);
+  @include face("DS Funnel Display", "funnel-display-latin-wght-normal.woff2", 300 800);
+  @include face("DS Geist", "geist-latin-wght-normal.woff2", 100 900);
+  @include face("DS Geist Mono", "geist-mono-latin-wght-normal.woff2", 100 900);
+  @include face("DS Inter", "inter-latin-wght-normal.woff2", 100 900);
 }

@@ -108,7 +108,7 @@ build on a name that does not exist.
 | Red (2) | `--ds-color-red-{50,700}` | #FDECEC #B42318 |
 | Fun (6) | `--ds-color-fun-{orange,mint,sky,yellow,pink,measure}` | #FF6B3D #7ED9B0 #6EA8FF #FFC93D #FF8FC7 #FF3D8B |
 | Brand (2) | `--ds-color-brand-{ink,muted}` | #182421 #627169 |
-| Font family (4) | `--ds-font-{display,text,mono,wordmark}` | Funnel Display, Geist, Geist Mono, Inter (each with a system fallback stack) |
+| Font family (4) | `--ds-font-{display,text,mono,wordmark}` | `DS Funnel Display`, `DS Geist`, `DS Geist Mono`, `DS Inter` (each with a system fallback stack). The prefix keeps them apart from the Google fonts of the same name on the canvas |
 | Font size (9) | `--ds-size-{10,11,12,13,14,16,18,24,32}` | px |
 | Font weight (4) | `--ds-weight-{regular,medium,semibold,bold}` | 400 500 600 700 |
 | Radius (6) | `--ds-radius-{xs,sm,md,lg,xl,pill}` | 4 8 10 14 16 999 px |
@@ -335,10 +335,6 @@ showcase and, through it, every base component.
 
 ## 7. Open points
 
-- **Fonts.** The faces point at `/start/assets/fonts/`, which the Studio
-  app serves in production, not this image. If the editor must be
-  self-contained, copy the four woff2 files into the image and change
-  `$base-path` in `_ds-fonts.scss`.
 - **Input border.** `border.strong` on `bg.panel` is 1.4:1. That is the
   approved F1 · 08 look, but below the 3:1 that WCAG 1.4.11 asks for a
   control boundary. Needs an owner decision (a darker `border.control`
