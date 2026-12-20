@@ -966,7 +966,8 @@
        ;; `wait-for` gives up long before the 200 ms.
        (await (js/Promise. (fn [resolve] (js/setTimeout resolve 300))))
        (t/is (= :pending (get-in @store [:persistence :status])))
-       (t/is (empty? @requests) "nothing is sent yet")))))
+       ;; Another test's late request can land here during the 300 ms.
+       (t/is (not-any? #(= :update-file (first %)) @requests) "nothing is sent yet")))))
 
 ;; Leave-page guard tests.
 
