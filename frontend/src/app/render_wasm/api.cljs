@@ -47,6 +47,7 @@
    [app.render-wasm.api.webgl :as webgl]
    [app.render-wasm.deserializers :as dr]
    [app.render-wasm.gesture :as wasm-gesture]
+   [app.render-wasm.gpu-queue :as gpu-queue]
    [app.render-wasm.performance :as perf]
    [app.render-wasm.rulers-state :as rulers-state]
    [app.render-wasm.text-editor :as text-editor]
@@ -366,6 +367,8 @@
    (internal-render timestamp wasm/internal-frame-type))
   ([timestamp flags]
    (set! wasm/internal-frame-type (h/call wasm/internal-module "_render" timestamp flags))
+   ;; DS: a fence after every slice, so the next one can see how far behind the GPU is.
+   (gpu-queue/mark! wasm/gl-context)
    (when (needs-more-render-frames?)
      (request-render "frame-type-partial"))))
 
@@ -683,7 +686,18 @@
                             (reset! pending-render false)
                             (set! wasm/internal-frame-id nil)
                             (try
-                              (render ts)
+                              ;; DS: a continuation slice of the progressive render
+                              ;; waits a frame while the GPU is more than a few
+                              ;; slices behind (`app.render-wasm.gpu-queue`). A
+                              ;; frame with nothing progressive pending, or one
+                              ;; that must keep the presented frame, runs at once.
+                              (if (and (needs-more-render-frames?)
+                                       (not @preserve-target-render?)
+                                       (gpu-queue/hold? wasm/gl-context
+                                                        (.-hidden ^js ug/document)
+                                                        (js/performance.now)))
+                                (request-render "gpu-queue")
+                                (render ts))
                               (catch :default e
                                 ;; A failed render (e.g. a WASM panic) must not strand an
                                 ;; active page-transition. Force ending of it so the
@@ -2532,6 +2546,8 @@
           (wasm-set-param-from-route-params-if-present :antialias_threshold)
           (wasm-set-param-from-route-params-if-present :viewport_interest_area_threshold)
           (wasm-set-param-from-route-params-if-present :max_blocking_time_ms)
+          ;; DS: `?gpu_queue=off|fence|<n>` (see `app.render-wasm.gpu-queue`).
+          (gpu-queue/configure! (get (rt/get-params @st/state) :gpu_queue) cf/browser)
           (wasm-set-param-from-route-params-if-present :node_batch_threshold)
           (wasm-set-param-from-route-params-if-present :blur_downscale_threshold)
 
@@ -2570,6 +2586,8 @@
      (set! wasm/context-initialized? false)
 
      (stop-progressive-render!)
+     ;; DS: fences of this canvas can never be reached from the next one.
+     (gpu-queue/reset-queue! wasm/gl-context)
 
      ;; Reset remaining render flags so teardown cannot schedule work.
      (reset! shapes-loading? false)
