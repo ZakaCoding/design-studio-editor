@@ -174,6 +174,12 @@ jobs:
             --opt device="$HOME_DIR" "$VOLUME"
           echo "PENPOT_USER_DATA_VOLUME=${VOLUME}" >> "$GITHUB_ENV"
 
+      - name: Name the week (part of the cache key)
+        id: week
+        # deps.edn asks for the newest version of three libraries, so a cache
+        # that is never saved again gets older than what a build needs.
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
       - name: Restore dependency cache
         id: cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -185,7 +191,7 @@ jobs:
             ${{ runner.temp }}/penpot-home/.cargo/git
             ${{ runner.temp }}/penpot-home/.local/share/pnpm
             .pnpm-store
-          key: ds-frontend-deps-v1-${{ runner.os }}-${{ hashFiles('**/pnpm-lock.yaml', '**/deps.edn', 'render-wasm/Cargo.lock', 'render-wasm/macros/Cargo.lock') }}
+          key: ds-frontend-deps-v1-${{ runner.os }}-${{ steps.week.outputs.week }}-${{ hashFiles('**/pnpm-lock.yaml', '**/deps.edn', 'render-wasm/Cargo.lock', 'render-wasm/macros/Cargo.lock') }}
           restore-keys: |
             ds-frontend-deps-v1-${{ runner.os }}-
 
@@ -193,6 +199,16 @@ jobs:
         # A msgid without msgstr makes the bundle build stop with no message
         # (15 Nov integration); fail early here and name the line instead.
         run: python3 -I .github/ds/po-check.py frontend/translations/en.po frontend/translations/id.po
+
+      - name: Fetch the Clojure dependencies (with retries)
+        # The same mounts and user as `build` in manage.sh.
+        run: |
+          docker run --rm \
+            --mount "source=${PENPOT_USER_DATA_VOLUME},type=volume,target=/home/penpot/" \
+            --mount "source=${PWD},type=bind,target=/home/penpot/penpot" \
+            -e "EXTERNAL_UID=$(id -u)" \
+            -w /home/penpot/penpot \
+            "penpotapp/devenv:${DEVENV_TAG}" sudo -EH -u penpot .github/ds/fetch-clj-deps.sh
 
       - name: Build frontend bundle (manage.sh, as upstream)
         env:
