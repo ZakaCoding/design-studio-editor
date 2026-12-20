@@ -103,6 +103,49 @@
   white-space: nowrap;
 }
 
+// The status of "AI access", at the end of its row.
+.status {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  font-size: ds.token("size-11");
+  font-weight: ds.token("weight-medium");
+}
+
+// A ring while nothing is set up, green once an AI app is connected.
+.status-dot {
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1.5px solid ds.token("text-disabled");
+  border-radius: ds.token("radius-pill");
+}
+
+.status-dot-on {
+  border-color: ds.token("status-success");
+  background: ds.token("status-success");
+}
+
+.status-app {
+  @include ds.truncate;
+
+  max-inline-size: 84px;
+  color: ds.token("text-body");
+}
+
+.status-step {
+  padding: 3px 8px;
+  border-radius: ds.token("radius-pill");
+  background: ds.token("status-warning-bg");
+  color: ds.token("status-warning-text");
+}
+
+.visually-hidden {
+  @include ds.visually-hidden;
+}
+
 .nav-current {
   background: ds.token("bg-panel");
   color: ds.token("text-primary");
@@ -159,12 +202,44 @@
   padding-inline: 16px;
 }
 
-// --- Plan card and member
+// --- AI access and Settings, plan card and member
 
 .foot {
   flex: none;
   position: relative;
   padding-block: 12px 0;
+}
+
+.foot-nav {
+  margin-block-end: 12px;
+}
+
+// A low window (a laptop at 125%): the rows move closer together, so that the
+// foot stays in it.
+@media (height <= 640px) {
+  .nav {
+    gap: 0;
+  }
+
+  .team {
+    margin-block-end: 10px;
+  }
+
+  .projects {
+    margin-block-start: 10px;
+  }
+
+  .foot-nav {
+    margin-block-end: 8px;
+  }
+}
+
+// Lower still, no project fits under the title, and the rows of the foot
+// would read as its list. "Projects" in the menu leads to all of them.
+@media (height <= 600px) {
+  .projects {
+    visibility: hidden;
+  }
 }
 
 .plan {

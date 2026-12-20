@@ -16,6 +16,7 @@
    [app.main.store :as st]
    [app.main.ui.dashboard.sidebar :refer [profile-section*]]
    [app.main.ui.studio.dashboard-shell.scope :as ds-scope]
+   [app.main.ui.studio.last-file :as ds-last-file]
    [app.main.ui.studio.settings-shell.icons :as ds-icons]
    [app.main.ui.studio.settings-shell.page :as ds-page]
    [app.main.ui.studio.shell-state :as ds-state]
@@ -72,6 +73,7 @@
         notifications? (= section :settings-notifications)
         shortcuts?     (= section :settings-shortcuts)
         shell          (ds-state/use-state)
+        back           (ds-last-file/use-back)
         team-id        (or (dtm/get-last-team-id)
                            (:default-team-id profile))
 
@@ -81,12 +83,23 @@
          #(st/emit! (dcm/go-to-dashboard-recent :team-id team-id)))]
 
     [:div {:class (stl/css :sidebar-content)}
+     ;; Design Studio seam (STUDIO-SEAMS.md): back to the design this tab had
+     ;; open last, else to the files; "Home" stays below the first (F1 · 10)
      [:div {:class (stl/css :sidebar-content-section)}
       [:button {:class (stl/css :back-to-dashboard)
-                :on-click go-dashboard}
-       ;; Design Studio seam (STUDIO-SEAMS.md): "‹ Home" (F1 · 10)
+                :type "button"
+                :data-testid "ds-settings-back"
+                :data-ds-back (if (:design? back) "design" "files")
+                :on-click (:on-click back)}
        [:> ds-icons/back* {:size "m"}]
-       [:span {:class (stl/css :back-text)} (tr "ds.shell.nav.home")]]]
+       [:span {:class (stl/css :back-text)} (:label back)]]
+      (when (:design? back)
+        [:button {:class (stl/css :back-to-dashboard)
+                  :type "button"
+                  :data-testid "ds-settings-home"
+                  :on-click go-dashboard}
+         [:> ds-icons/back* {:size "m"}]
+         [:span {:class (stl/css :back-text)} (tr "ds.shell.nav.home")]])]
 
      [:hr {:class (stl/css :sidebar-separator)}]
 

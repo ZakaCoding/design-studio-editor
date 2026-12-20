@@ -6,8 +6,8 @@
 
 (ns frontend-tests.studio.dashboard-rules-test
   "The dashboard \"Connect AI\" card (F1 · 03) and the empty home (F1 · 12):
-  which MCP key is reused, what the card shows, and when the home is the
-  first-design page."
+  which MCP key is reused, what the card and the home's row show, and when
+  the home is the first-design page."
   (:require
    [app.common.time :as ct]
    [app.main.ui.studio.dashboard.rules :as rules]
@@ -41,41 +41,40 @@
   (t/is (not (re-find #"[?#]" (rules/assistant-uri "https://design.zakacoding.dev")))))
 
 (t/deftest card-modes
-  (let [member    {:ai-access true :connected false :assistant-known true}
-        linked    {:ai-access true :connected true :assistant-known true}
-        connected (assoc linked :assistant {:name "Claude" :access "read"})
-        legacy    {:ai-access true :connected true}]
-    (t/testing "nothing until Studio answers, without AI access, or with MCP off"
-      (t/is (= :hidden (rules/card-mode {:enabled true :status nil})))
-      (t/is (= :hidden (rules/card-mode {:enabled true :status {:ai-access false :connected false}})))
-      (t/is (= :hidden (rules/card-mode {:enabled false :status member})))
-      (t/is (= :hidden (rules/card-mode {:enabled false :status connected}))))
-    (t/testing "0 of 2: the card with step 1 open"
-      (t/is (= :card (rules/card-mode {:enabled true :status member})))
-      (t/is (= :card (rules/card-mode {:enabled true :status member :adding true}))))
-    (t/testing "1 of 2: the editor is linked and no AI app has connected yet"
-      (t/is (= :pairing (rules/card-mode {:enabled true :status linked})))
-      (t/is (= :pairing (rules/card-mode {:enabled true :status linked :activated true}))))
-    (t/testing "an AI app connected: the status bar"
-      (t/is (= :connected (rules/card-mode {:enabled true :status connected})))
-      (t/is (= :connected (rules/card-mode {:enabled true :status connected :activated true}))))
-    (t/testing "connecting one more app from the status bar opens step 2 again"
-      (t/is (= :pairing (rules/card-mode {:enabled true :status connected :adding true}))))
-    (t/testing "a Studio that does not say which app is connected: as before"
-      (t/is (= :connected (rules/card-mode {:enabled true :status legacy})))
-      (t/is (= :pairing (rules/card-mode {:enabled true :status legacy :activated true}))))
-    (t/is (= [0 1 2 0] (mapv rules/steps-done [:card :pairing :connected :hidden])))))
+  (t/testing "nothing until Studio answers, without AI access, or with MCP off"
+    (t/is (= :hidden (rules/card-mode {:enabled true :status nil})))
+    (t/is (= :hidden (rules/card-mode {:enabled true :status nil :activated true})))
+    (t/is (= :hidden (rules/card-mode {:enabled false :status :not-started})))
+    (t/is (= :hidden (rules/card-mode {:enabled false :status :app-connected}))))
+  (t/testing "0 of 2: the card with step 1 open"
+    (t/is (= :card (rules/card-mode {:enabled true :status :not-started}))))
+  (t/testing "1 of 2: the editor is ready and no AI app has connected yet"
+    (t/is (= :pairing (rules/card-mode {:enabled true :status :tab-ready})))
+    (t/is (= :pairing (rules/card-mode {:enabled true :status :tab-ready :activated true}))))
+  (t/testing "step 1 just finished, Studio was not asked again yet"
+    (t/is (= :pairing (rules/card-mode {:enabled true :status :not-started :activated true}))))
+  (t/testing "an AI app connected: the card is done"
+    (t/is (= :connected (rules/card-mode {:enabled true :status :app-connected})))
+    (t/is (= :connected (rules/card-mode {:enabled true :status :app-connected :activated true}))))
+  (t/is (= [0 1 2 0] (mapv rules/steps-done [:card :pairing :connected :hidden]))))
+
+(t/deftest home-row
+  (t/testing "while something is left to do"
+    (t/is (true? (rules/connect-row? :not-started false)))
+    (t/is (true? (rules/connect-row? :tab-ready false))))
+  (t/testing "not once an app is connected, nor before Studio answered"
+    (t/is (false? (rules/connect-row? :app-connected false)))
+    (t/is (false? (rules/connect-row? nil false))))
+  (t/testing "closed stays closed"
+    (t/is (false? (rules/connect-row? :not-started true)))
+    (t/is (false? (rules/connect-row? :tab-ready true)))))
 
 (t/deftest step-2
   (t/is (= "design.zakacoding.dev/studio/mcp"
            (rules/display-uri "https://design.zakacoding.dev/studio/mcp")))
   (t/is (= "perf.localhost:19443/studio/mcp"
            (rules/display-uri "https://perf.localhost:19443/studio/mcp")))
-  (t/is (= [:claude :codex :other] rules/assistants))
-  (t/is (= :claude (rules/assistant-choice nil)))
-  (t/is (= :claude (rules/assistant-choice "Claude")))
-  (t/is (= :codex (rules/assistant-choice "Codex CLI")))
-  (t/is (= :other (rules/assistant-choice "Cursor"))))
+  (t/is (= [:claude :codex :other] rules/assistants)))
 
 (t/deftest failures
   (t/is (= :session (rules/failure 401 nil)))

@@ -14,12 +14,12 @@
    [app.main.data.common :as dcm]
    [app.main.data.dashboard :as dd]
    [app.main.data.event :as-alias ev]
+   [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.studio.shell-client :as shell]
    [app.util.i18n :refer [tr]]
    [rumext.v2 :as mf]))
 
-(def ^:private studio-uri "/studio/")
 (def ^:private plans-uri "/studio/craft/plans")
 
 ;; --- Creating the first file
@@ -134,6 +134,14 @@
            (on-close)
            (create-first-file!)))
 
+        ;; The same two steps as everywhere else, inside the editor.
+        on-connect
+        (mf/use-fn
+         (mf/deps on-close)
+         (fn [_]
+           (on-close)
+           (st/emit! (rt/nav :settings-integrations))))
+
         on-veil-click
         (mf/use-fn
          (mf/deps on-close)
@@ -162,8 +170,10 @@
        " "
        [:a {:href plans-uri} (tr "ds.first-steps.welcome.plans")]]
       [:div {:class (stl/css :actions :actions-wrap)}
-       [:a {:class (stl/css :secondary)
-            :href studio-uri}
+       [:button {:type "button"
+                 :class (stl/css :secondary)
+                 :data-testid "ds-welcome-ai"
+                 :on-click on-connect}
         (tr "ds.first-steps.welcome.ai")]
        [:button {:type "button"
                  :class (stl/css :global/ds-welcome-create :primary)

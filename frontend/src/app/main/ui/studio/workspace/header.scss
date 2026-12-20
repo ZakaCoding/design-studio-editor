@@ -230,10 +230,16 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
   margin-inline: -4px;
 }
 
+.visually-hidden {
+  @include ds.visually-hidden;
+}
+
+// Gives way before the avatars and "Share" do.
 .mcp {
   position: relative;
-  flex: none;
+  flex: 0 1 auto;
   display: flex;
+  min-inline-size: 0;
 }
 
 .mcp-pill {
@@ -244,6 +250,8 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
   display: flex;
   align-items: center;
   gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 180px;
   block-size: 24px;
   padding-inline: 10px 12px;
   border-radius: ds.token("radius-pill");
@@ -261,16 +269,38 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
   }
 }
 
+// A ring while the AI does not reach this tab, a full dot once something is
+// there. The words next to it say the same.
 .mcp-dot {
   flex: none;
+  box-sizing: border-box;
   inline-size: 7px;
   block-size: 7px;
+  border: 1.5px solid ds.token("text-disabled");
   border-radius: ds.token("radius-pill");
-  background-color: ds.token("text-disabled");
+}
+
+.mcp-dot-waiting {
+  border-color: ds.token("status-warning");
+  background-color: ds.token("status-warning");
 }
 
 .mcp-dot-on {
+  border-color: ds.token("status-success");
   background-color: ds.token("status-success");
+}
+
+.mcp-label {
+  @include ds.truncate;
+
+  flex: 0 1 auto;
+  min-inline-size: 0;
+}
+
+.mcp-away {
+  flex: none;
+  color: ds.token("text-secondary");
+  white-space: nowrap;
 }
 
 .mcp-menu {
@@ -278,7 +308,9 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
   z-index: ds.token("z-popover");
   inset-block-start: calc(100% + 6px);
   inset-inline-start: 0;
-  min-inline-size: max-content;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 216px;
   margin: 0;
   padding: ds.token("space-4");
   border: 1px solid ds.token("border-default");
@@ -288,13 +320,33 @@ $chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' view
   list-style: none;
 }
 
+.mcp-menu-end {
+  inset-inline: auto 0;
+}
+
+.mcp-app,
 .mcp-info,
 .mcp-item {
   @include ds.type("body");
 
   padding: 6px ds.token("space-12");
   border-radius: ds.token("radius-control");
-  white-space: nowrap;
+}
+
+.mcp-app {
+  display: grid;
+  color: ds.token("text-primary");
+}
+
+.mcp-app-name {
+  @include ds.truncate;
+
+  font-weight: ds.token("weight-semibold");
+}
+
+.mcp-app-facts {
+  color: ds.token("text-secondary");
+  font-size: ds.token("size-11");
 }
 
 .mcp-info {

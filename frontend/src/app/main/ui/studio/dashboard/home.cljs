@@ -11,20 +11,21 @@
 
   With files (F1 · 03, 03c), top to bottom:
     1. the Craft hero \"Mulai dari satu kalimat\" (members with Craft), or
-       the start cards (members without);
-    2. `recent`: the shell's \"File terbaru\" grid, passed in as an element;
-    3. the \"Connect AI\" card, or its status bar once connected;
+       the invitation to it (members without);
+    2. the thin \"Connect your AI\" row, until an AI app is connected or the
+       member closes it; the two steps are in Settings > AI access;
+    3. `recent`: the shell's \"File terbaru\" grid, passed in as an element;
     4. the \"Template Design Studio\" row.
 
-  With nothing yet (F1 · 12): the four start cards, the empty \"File
-  kamu\" box and the \"Connect AI\" card.
+  With nothing yet (F1 · 12): the four start cards, the \"Connect your AI\"
+  row and the empty \"File kamu\" box.
 
   `home-content*` is all of it. It adds no page padding, background or
   scrolling inside the shell (`body.ds-dash`). `home*` is what the
   dashboard mounts; see it for how the shell's `home-page*` and
   `recent-files*` go around and into the content. Every section is also
   exported on its own (`craft-hero*`, `start-cards*`, `empty-files*`,
-  `connect-card*`, `templates-row*`)."
+  `connect-row*`, `templates-row*`)."
   (:require-macros [app.main.style :as stl])
   (:require
    [app.main.data.common :as dcm]
@@ -35,7 +36,7 @@
    [app.main.store :as st]
    [app.main.ui.dashboard.import :as udi]
    [app.main.ui.studio.dashboard-shell.home :as shell]
-   [app.main.ui.studio.dashboard.connect-card :as connect-card]
+   [app.main.ui.studio.dashboard.connect-row :as connect-row]
    [app.main.ui.studio.dashboard.hero :as hero]
    [app.main.ui.studio.dashboard.icons :as icons]
    [app.main.ui.studio.dashboard.rules :as rules]
@@ -47,7 +48,7 @@
    [rumext.v2 :as mf]))
 
 (def craft-hero* hero/craft-hero*)
-(def connect-card* connect-card/connect-card*)
+(def connect-row* connect-row/connect-row*)
 (def templates-row* templates/templates-row*)
 
 (defn- create-file!
@@ -194,7 +195,12 @@
         is-empty   (rules/empty-home? projects can-edit)
         state      (ss/use-state)
         craft?     (true? (:craft state))
-        price      (rules/price-label (:plans state))]
+        price      (rules/price-label (:plans state))
+
+        connect    (mf/html
+                    [:div {:class (stl/css :connect)}
+                     [:> guard* {}
+                      [:> connect-row*]]])]
 
     (mf/with-effect [team]
       (let [tname (if (:is-default team)
@@ -216,6 +222,7 @@
                             :project-id project-id
                             :has-craft craft?
                             :price price}]]]
+        connect
         [:section {:class (stl/css :section)
                    :aria-labelledby "ds-home-files-title"}
          [:h2 {:id "ds-home-files-title" :class (stl/css :section-title)}
@@ -228,6 +235,7 @@
         [:> guard* {}
          [:> craft-hero* {:team-id team-id
                           :project-id project-id}]]
+        connect
         recent]
 
        ;; D1b: without Craft the home leads with the invitation, not the
@@ -236,17 +244,16 @@
        [:*
         [:> guard* {}
          [:> hero/craft-upsell* {:price price}]]
+        connect
         recent]
 
        :else
-       recent)
-
-     [:div {:class (stl/css-case :connect true :connect-first is-empty)}
-      [:> guard* {}
-       [:> connect-card*]]]
+       [:*
+        connect
+        recent])
 
      (when (and (not is-empty) can-edit (some? project-id))
-       [:div {:class (stl/css :after-connect)}
+       [:div {:class (stl/css :templates)}
         [:> guard* {}
          [:> templates-row* {:team-id team-id
                              :project-id project-id}]]])]))
