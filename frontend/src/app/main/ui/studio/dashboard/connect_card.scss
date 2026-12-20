@@ -293,7 +293,7 @@
   align-content: start;
   gap: 4px;
   width: 100px;
-  height: 54px;
+  min-height: 54px;
   padding: 8px 11px;
   border: 1px solid ds.token("border-default");
   border-radius: 12px;
@@ -330,7 +330,7 @@
   color: ds.token("text-secondary");
   font-size: ds.token("size-11");
   line-height: 1.2;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .link {

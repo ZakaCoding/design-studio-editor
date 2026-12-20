@@ -234,6 +234,14 @@
   }
 }
 
+// Lower still, no project fits under the title, and the rows of the foot
+// would read as its list. "Projects" in the menu leads to all of them.
+@media (height <= 600px) {
+  .projects {
+    visibility: hidden;
+  }
+}
+
 .plan {
   background: ds.token("bg-panel");
   border: 1px solid ds.token("border-default");
