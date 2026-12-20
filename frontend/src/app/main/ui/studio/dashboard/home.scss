@@ -44,8 +44,10 @@
   min-width: 0;
 }
 
-// 32 px between blocks (F1 · 12: cards 280 → "File kamu" 312).
-.section + .section {
+// 32 px between blocks (F1 · 12: cards 280 → "File kamu" 312), also with the
+// "Connect your AI" row between them.
+.section + .section,
+.connect + .section {
   margin-block-start: ds.token("space-32");
 }
 
@@ -64,22 +66,16 @@
   letter-spacing: 0;
 }
 
-// 40 px under the hero or the files (F1 · 03: 612 → 652).
+// The "Connect your AI" row belongs to the block above it.
 .connect {
-  margin-block-start: 40px;
+  margin-block-start: ds.token("space-20");
 
   &:empty {
     display: none;
   }
 }
 
-// F1 · 12: 36 px under the empty box (616 → 652).
-.connect-first {
-  margin-block-start: 36px;
-}
-
-// F1 · 03c: the templates row is 20 px under the status bar (708 → 728).
-.after-connect {
+.templates {
   margin-block-start: ds.token("space-20");
 
   &:empty {

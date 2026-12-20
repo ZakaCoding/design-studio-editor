@@ -6,7 +6,8 @@
 
 (ns app.main.ui.studio.dashboard-shell.sidebar
   "The sidebar of the dashboard (F1 · 03, 12, 14): logo, team switcher,
-  the six pages, the project list, the plan card and the member.
+  the six pages, the project list, \"AI access\" and \"Settings\", the plan
+  card and the member.
 
   It takes the place of `app.main.ui.dashboard.sidebar/sidebar*` and the
   same props. The team switcher, the project rows (rename, menu, drop a
@@ -15,17 +16,20 @@
   (:require-macros [app.main.style :as stl])
   (:require
    [app.common.data.macros :as dm]
+   [app.config :as cf]
    [app.main.data.common :as dcm]
    [app.main.refs :as refs]
    [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.dashboard.sidebar :as upstream]
+   [app.main.ui.studio.ai-state :as ai]
    [app.main.ui.studio.dashboard-shell.rules :as rules]
    [app.main.ui.studio.dashboard-shell.scope :as scope]
    [app.main.ui.studio.dashboard-shell.team-switch :refer [team-switch*]]
    [app.main.ui.studio.dashboard.icons :as icons]
    [app.main.ui.studio.ds :as sds]
    [app.main.ui.studio.guard :refer [guard*]]
+   [app.main.ui.studio.settings-shell.icons :as settings-icons]
    [app.main.ui.studio.shell-state :as shell-state]
    [app.util.dom :as dom]
    [app.util.i18n :refer [tr]]
@@ -49,17 +53,67 @@
 ;; --- Navigation
 
 (mf/defc nav-item*
+  "`children` (optional) is the row's status, at its end."
   {::mf/private true}
-  [{:keys [label icon is-current on-click test-id]}]
+  [{:keys [label icon is-current on-click test-id ai-state children]}]
   [:li {:class (stl/css :nav-row)}
    [:button {:type "button"
              :class (stl/css-case :nav-item true
                                   :nav-current is-current)
              :aria-current (when ^boolean is-current "page")
              :on-click on-click
+             :data-ai-state ai-state
              :data-testid test-id}
     [:> icon {:size "m" :class (stl/css :nav-icon)}]
-    [:span {:class (stl/css :nav-label)} label]]])
+    [:span {:class (stl/css :nav-label)} label]
+    children]])
+
+(mf/defc ai-status*
+  "How far the member's AI is, at the end of the \"AI access\" row: a ring,
+  \"1 of 2\", or a green dot and the app's name. A screen reader hears it in
+  full."
+  {::mf/private true}
+  [{:keys [status app-name]}]
+  (let [detail (cond
+                 (= status :not-started) (tr "ds.ai.state.start")
+                 (= status :tab-ready)   (tr "ds.ai.state.waiting")
+                 :else                   (tr "ds.connect.bar.app-connected" app-name))]
+    [:span {:class (stl/css :status) :title detail}
+     (cond
+       (= status :not-started)
+       [:span {:class (stl/css :status-dot) :aria-hidden true}]
+
+       (= status :tab-ready)
+       [:span {:class (stl/css :status-step) :aria-hidden true}
+        (tr "ds.ai.state.progress")]
+
+       :else
+       [:*
+        [:span {:class (stl/css :status-dot :status-dot-on) :aria-hidden true}]
+        [:span {:class (stl/css :status-app) :aria-hidden true} app-name]])
+     [:span {:class (stl/css :visually-hidden)} detail]]))
+
+(mf/defc ai-nav-item*
+  "\"AI access\": always there, so the way to the two steps (and to the
+  connected apps) needs no scrolling. Not for an account without AI access."
+  {::mf/private true}
+  []
+  (let [{:keys [status apps access] :as summary} (shell-state/use-ai)
+        on-click (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))]
+
+    ;; Back from the AI app to this window: has it connected?
+    (shell-state/use-refresh-on-focus (ai/app-awaited? summary))
+
+    (when-not (false? access)
+      [:> nav-item* {:label (tr "ds.settings.ai-access-side")
+                     :icon settings-icons/plug*
+                     :is-current false
+                     :on-click on-click
+                     :ai-state (if (some? status) (name status) "unknown")
+                     :test-id "ds-shell-nav-ai"}
+       (when (some? status)
+         [:> ai-status* {:status status
+                         :app-name (:name (first apps))}])])))
 
 ;; --- Plan card (F1 · 03: "Monthly, 812 / 1000 kredit Craft"; F1 · 12: "Free, 12 MB dari 1 GB")
 
@@ -145,7 +199,10 @@
         go-deleted
         (mf/use-fn
          (mf/deps team-id)
-         #(st/emit! (dcm/go-to-dashboard-deleted :team-id team-id)))]
+         #(st/emit! (dcm/go-to-dashboard-deleted :team-id team-id)))
+
+        go-settings
+        (mf/use-fn #(st/emit! (rt/nav :settings-profile)))]
 
     (scope/use-scope)
     (scope/use-board-scope)
@@ -213,6 +270,16 @@
         [:p {:class (stl/css :projects-empty)} (tr "ds.shell.projects.empty")])]
 
      [:div {:class (stl/css :foot)}
+      [:ul {:class (stl/css :nav :foot-nav)
+            :aria-label (tr "ds.shell.settings.title")}
+       (when (contains? cf/flags :mcp)
+         [:> guard* {}
+          [:> ai-nav-item*]])
+       [:> nav-item* {:label (tr "ds.shell.settings.title")
+                      :icon icons/gear*
+                      :is-current false
+                      :on-click go-settings
+                      :test-id "ds-shell-nav-settings"}]]
       [:> guard* {}
        [:> plan-card*]]
       ;; Upstream: the member, their menu and the comments button.

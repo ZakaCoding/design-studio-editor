@@ -9996,7 +9996,7 @@ msgid "ds.connect.title"
 msgstr "Connect your AI to Design Studio"
 
 msgid "ds.connect.lead"
-msgstr "Two steps from this page. No need to open Settings, Integrations or /studio."
+msgstr "Two steps, both on this page."
 
 msgid "ds.connect.progress"
 msgstr "%s of 2 done"
@@ -10008,10 +10008,10 @@ msgid "ds.connect.step-1.title"
 msgstr "Turn on AI for your designs"
 
 msgid "ds.connect.step-1.text"
-msgstr "One click: MCP turns on, the key is stored encrypted, the editor connects by itself."
+msgstr "One click: MCP turns on, the key is stored encrypted, and the editor gets ready by itself."
 
 msgid "ds.connect.step-1.done"
-msgstr "One click. Design Studio turns on MCP for your account, stores its key encrypted, and connects the editor by itself each time a file opens."
+msgstr "Design Studio turned on MCP for your account and stored its key encrypted. The editor gets ready each time a file opens."
 
 msgid "ds.connect.step-1.cta"
 msgstr "Turn on AI"
@@ -10020,7 +10020,7 @@ msgid "ds.connect.step-1.switch"
 msgstr "AI for your designs"
 
 msgid "ds.connect.step-1.active"
-msgstr "On · the editor connects automatically"
+msgstr "On · the editor is ready"
 
 msgid "ds.connect.step-2.title"
 msgstr "Connect your AI app"
@@ -10059,13 +10059,13 @@ msgid "ds.connect.hint.other"
 msgstr "In your MCP client: add a remote server with this link, then sign in when it asks."
 
 msgid "ds.connect.waiting.claude"
-msgstr "Waiting for Claude… turns green by itself once connected"
+msgstr "Waiting for Claude… this page changes by itself"
 
 msgid "ds.connect.waiting.codex"
-msgstr "Waiting for Codex… turns green by itself once connected"
+msgstr "Waiting for Codex… this page changes by itself"
 
 msgid "ds.connect.waiting.other"
-msgstr "Waiting for your AI app… turns green by itself once connected"
+msgstr "Waiting for your AI app… this page changes by itself"
 
 msgid "ds.connect.copy"
 msgstr "Copy"
@@ -10075,9 +10075,6 @@ msgstr "Copied"
 
 msgid "ds.connect.guide"
 msgstr "Guide"
-
-msgid "ds.connect.done"
-msgstr "Done"
 
 msgid "ds.connect.error.session"
 msgstr "Your editor session changed. Reload this page, then try again."
@@ -10217,14 +10214,8 @@ msgstr "See all →"
 msgid "ds.ai-access.title"
 msgstr "AI access"
 
-msgid "ds.ai-access.connected"
-msgstr "Connected"
-
 msgid "ds.ai-access.unavailable"
 msgstr "Unavailable"
-
-msgid "ds.ai-access.connected-text"
-msgstr "Your AI assistant is connected to this editor. You can pause or change the connection at any time."
 
 msgid "ds.ai-access.unavailable-text"
 msgstr "AI access is not available for this account right now. Open Design Studio to see why."
@@ -10242,9 +10233,6 @@ msgstr "Rectangle, line and arrow"
 
 msgid "ds.workspace.toolbar.paths"
 msgstr "Pen and curve"
-
-msgid "ds.workspace.mcp.setup"
-msgstr "Set up AI access"
 
 msgid "ds.workspace.share"
 msgstr "Share"
@@ -10477,12 +10465,6 @@ msgstr "Turn it on and your AI apps can connect again."
 msgid "ds.ai.apps.title"
 msgstr "Connected apps"
 
-msgid "ds.ai.apps.generic"
-msgstr "Your AI assistant"
-
-msgid "ds.ai.apps.generic-meta"
-msgstr "Connected to this editor"
-
 msgid "ds.ai.apps.meta"
 msgstr "Connected %s · used %s"
 
@@ -10490,10 +10472,10 @@ msgid "ds.ai.apps.meta-since"
 msgstr "Connected %s"
 
 msgid "ds.ai.apps.view"
-msgstr "View only"
+msgstr "Can view"
 
 msgid "ds.ai.apps.edit"
-msgstr "View + edit"
+msgstr "Can edit"
 
 msgid "ds.ai.apps.revoke"
 msgstr "Disconnect"
@@ -10592,9 +10574,6 @@ msgstr "AI access"
 
 msgid "ds.settings.craft-side"
 msgstr "Craft"
-
-msgid "ds.connect.chip.on"
-msgstr "AI on"
 
 msgid "ds.connect.chip.app"
 msgstr "AI on · %s"
@@ -11055,3 +11034,70 @@ msgstr "Coming next"
 
 msgid "ds.release-notes.done"
 msgstr "Done"
+
+# Design Studio (AI access: one status, three states)
+msgid "ds.ai.state.start"
+msgstr "Connect your AI"
+
+msgid "ds.ai.state.progress"
+msgstr "1 of 2"
+
+msgid "ds.ai.state.waiting"
+msgstr "1 of 2: connect your AI app"
+
+msgid "ds.ai.connected-news"
+msgstr "%s is connected."
+
+msgid "ds.ai.apps.allow-edit"
+msgstr "Allow editing"
+
+msgid "ds.ai.apps.meta-used"
+msgstr "Last used %s"
+
+msgid "ds.ai.first.title"
+msgstr "First sentence for your AI"
+
+msgid "ds.ai.first.hint"
+msgstr "Open a design, then send this to your AI app. It works in the tab that has the design open."
+
+msgid "ds.ai.first.sentence"
+msgstr "Look at the design I have open in Design Studio and describe what is on the page."
+
+msgid "ds.back.design"
+msgstr "Back to your design"
+
+msgid "ds.back.files"
+msgstr "Go to your files"
+
+msgid "ds.home.connect.start"
+msgstr "Let Claude, Codex or another AI app see and edit your designs. Two steps."
+
+msgid "ds.home.connect.waiting"
+msgstr "The editor is ready. Your AI app is next."
+
+msgid "ds.home.connect.cta"
+msgstr "Start"
+
+msgid "ds.home.connect.continue"
+msgstr "Continue"
+
+msgid "ds.workspace.mcp.waiting"
+msgstr "AI: 1 of 2"
+
+msgid "ds.workspace.mcp.not-here"
+msgstr "not here"
+
+msgid "ds.workspace.mcp.tab-on"
+msgstr "Your AI works in this tab"
+
+msgid "ds.workspace.mcp.tab-joining"
+msgstr "Getting this tab ready…"
+
+msgid "ds.workspace.mcp.tab-away"
+msgstr "Your AI can't reach this tab"
+
+msgid "ds.workspace.mcp.tab-ready"
+msgstr "This tab is ready for your AI"
+
+msgid "ds.workspace.mcp.tab-off"
+msgstr "This tab is not ready for your AI yet"

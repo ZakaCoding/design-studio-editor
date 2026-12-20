@@ -33,6 +33,7 @@
    [app.main.ui.studio.craft.dock :refer [craft-toggle*]]
    [app.main.ui.studio.craft.state :as craft-state]
    [app.main.ui.studio.guard :refer [guard*]]
+   [app.main.ui.studio.last-file :as last-file]
    [app.main.ui.studio.shell-state :as ss]
    [app.main.ui.studio.workspace.craft-dock :refer [craft-dock*]]
    [app.main.ui.studio.workspace.glyphs :refer [glyph*]]
@@ -112,7 +113,8 @@
      [:div {:class (stl/css :island :island-sharing)
             :data-testid "ds-focus-sharing"}
       [:> header/sharing* {:file-id file-id
-                           :page-id page-id}]]
+                           :page-id page-id
+                           :is-island true}]]
 
      ;; The key is upstream's hide-ui shortcut. A backslash is not a word,
      ;; so it stays out of the translations.
@@ -140,6 +142,8 @@
         page        (mf/deref refs/workspace-page)
         canvas-color (or (:background page) clr/canvas)
 
+        team-id     (:id (mf/deref refs/team))
+
         ;; Whether the width rules ask for the Layers rail, what they asked
         ;; last time, and whether the rule itself collapsed Layers.
         rail?       (state/rail? width-class craft-open?)
@@ -163,6 +167,14 @@
         (fn []
           (dispose)
           (remove-chrome!))))
+
+    ;; For "Back to your design" in Settings. `page-id` is there once the
+    ;; file has loaded, so a file that did not open is never remembered.
+    (mf/with-effect [team-id file-id page-id]
+      (when (some? page-id)
+        (last-file/remember! {:team-id team-id
+                              :file-id file-id
+                              :page-id page-id})))
 
     (mf/with-effect [width-class]
       (.setAttribute (body-node) "data-ds-width" (name width-class)))

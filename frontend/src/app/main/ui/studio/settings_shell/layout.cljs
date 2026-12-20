@@ -20,6 +20,7 @@
    [app.main.router :as rt]
    [app.main.store :as st]
    [app.main.ui.studio.ai-access :as aa]
+   [app.main.ui.studio.ai-state :as ai]
    [app.main.ui.studio.guard :refer [guard*]]
    [app.main.ui.studio.plans :as plans]
    [app.main.ui.studio.settings-shell.account :as acc]
@@ -35,6 +36,7 @@
   []
   (let [state   (ss/use-state)
         profile (mf/deref refs/profile)
+        status  (:status (ss/use-ai))
         facts   (mf/with-memo [state profile]
                   (acc/account-facts state profile))
         {:keys [plan renews credits storage apps since]} facts
@@ -79,7 +81,8 @@
 
      ;; The rest stays in the panel; the narrow strip shows the facts only.
      [:div {:class (stl/css :more)}
-      (when (some? apps)
+      ;; Not while AI is turned off: then no app is connected.
+      (when (and (some? apps) (= status :app-connected))
         [:div {:class (stl/css :block)}
          [:p {:class (stl/css :block-label)} (tr "ds.settings.account.apps")]
          [:ul {:class (stl/css :apps)}
@@ -93,7 +96,7 @@
              [:span {:class (stl/css :app-name)} (:name app)]
              (when (some? (:access app))
                [:span {:class (stl/css :app-access)}
-                (if (= "edit" (:access app)) (tr "ds.ai.apps.edit") (tr "ds.ai.apps.view"))])])]
+                (if (ai/can-edit? app) (tr "ds.ai.apps.edit") (tr "ds.ai.apps.view"))])])]
          (when (pos? (:more apps))
            [:button {:class (stl/css :more-apps) :type "button" :on-click go-ai}
             (tr "ds.settings.account.apps-more" (:more apps))])])

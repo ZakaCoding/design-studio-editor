@@ -5,14 +5,15 @@
 ;; Copyright (c) ZakaCoding
 
 (ns app.main.ui.studio.dashboard.connect-card
-  "The \"Connect AI\" card of the dashboard (F1 · 03, 03b, 12) and the
-  status bar it shrinks to once an AI app is connected (F1 · 03c). The
-  flow itself is in `app.main.ui.studio.dashboard.connect`.
+  "The two-step \"Connect AI\" card of Settings > AI access (F1 · 03, 03b,
+  12) and the chip of the dashboard's top bar once an AI app is connected.
+  The flow itself is in `app.main.ui.studio.dashboard.connect`.
 
   The two steps sit side by side: step 1 turns AI on for the account (one
   click), step 2 is the address for the member's AI app, with the three
-  kinds of app to choose from. The card says how many steps are done and
-  turns into the status bar by itself when the app connects."
+  kinds of app to choose from. The card says how many steps are done. It
+  goes away by itself when the app connects: the page then shows the
+  connected view (`app.main.ui.studio.ai-access`)."
   (:require-macros [app.main.style :as stl])
   (:require
    [app.config :as cf]
@@ -21,6 +22,7 @@
    [app.main.ui.studio.dashboard.connect :as connect]
    [app.main.ui.studio.dashboard.icons :as icons]
    [app.main.ui.studio.dashboard.rules :as rules]
+   [app.main.ui.studio.shell-state :as ss]
    [app.util.clipboard :as clipboard]
    [app.util.i18n :refer [tr]]
    [rumext.v2 :as mf]))
@@ -46,11 +48,11 @@
             :waiting "ds.connect.waiting.other"}})
 
 ;; How often, and for how long, the open card asks Studio whether the AI
-;; app has connected ("jadi hijau sendiri saat tersambung").
+;; app has connected ("halaman ini berubah sendiri").
 (def ^:private poll-ms 5000)
 (def ^:private poll-max 120)
 
-(defn- use-copy
+(defn use-copy
   "Returns `[copied? on-copy]` for `text`; `copied?` falls back after a
   moment."
   [text]
@@ -122,35 +124,17 @@
           [:span {:class (stl/css :choice-name)} (tr (:name copy))]
           [:span {:class (stl/css :choice-note)} (tr (:note copy))]]))]))
 
-(defn- use-status
-  "Hook: Studio's AI access status (`connect/fetch-status`), nil until it
-  answered."
-  []
-  (let [status* (mf/use-state nil)]
-    (mf/with-effect []
-      (let [alive (volatile! true)]
-        (-> (connect/fetch-status)
-            (.then (fn [status]
-                     (when @alive
-                       (reset! status* status)))))
-        (fn [] (vreset! alive false))))
-    (deref status*)))
-
 (mf/defc ai-chip*
   "D1 (design sync, owner 28 Nov 2026): once an AI app is connected, a
-  small chip in the home's top bar says so, instead of the full-width
-  status bar under the files (F1 · 03c). It opens Settings → AI access,
-  where apps are managed and added. Renders nothing in every other state;
-  the two-step card stays where it was."
+  small chip in the home's top bar says so. It opens Settings → AI access,
+  where apps are managed and added. Renders nothing in every other state:
+  the sidebar's \"AI access\" row and the row above the recent files say
+  what is left to do."
   []
-  (let [status    (use-status)
-        mode      (rules/card-mode {:enabled (contains? cf/flags :mcp)
-                                    :status status
-                                    :activated false
-                                    :adding false})
-        assistant (:assistant status)
-        on-click  (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))]
-    (when (= mode :connected)
+  (let [{:keys [status apps]} (ss/use-ai)
+        on-click (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))]
+    (when (and (contains? cf/flags :mcp)
+               (= status :app-connected))
       [:button {:class (stl/css :chip)
                 :type "button"
                 :title (tr "ds.connect.bar.manage")
@@ -158,38 +142,30 @@
                 :data-testid "ds-ai-chip"}
        [:span {:class (stl/css :chip-dot) :aria-hidden true}]
        [:span {:class (stl/css :chip-text)}
-        (if (some? assistant)
-          (tr "ds.connect.chip.app" (:name assistant))
-          (tr "ds.connect.chip.on"))]])))
+        (tr "ds.connect.chip.app" (:name (first apps)))]])))
 
 (mf/defc connect-card*
-  "Renders nothing until Studio says the account has AI access."
+  "Renders nothing until Studio says the account has AI access, and nothing
+  once an AI app is connected."
   []
-  (let [status*    (mf/use-state nil)
+  (let [{:keys [status]} (ss/use-ai)
+
         ;; Step 1 finished in this visit.
         activated* (mf/use-state false)
-        ;; "+ Aplikasi AI lain": step 2 again, from the status bar.
-        adding*    (mf/use-state false)
+        activated? (deref activated*)
         busy*      (mf/use-state false)
         problem*   (mf/use-state nil)
-        ;; The app the member picked; nil follows the connected one.
-        app*       (mf/use-state nil)
-
-        status     (deref status*)
-        adding?    (deref adding*)
+        ;; The app the member picked.
+        app*       (mf/use-state :claude)
 
         uri        (mf/with-memo []
                      (rules/assistant-uri (.-origin js/location)))
 
         mode       (rules/card-mode {:enabled (contains? cf/flags :mcp)
                                      :status status
-                                     :activated (deref activated*)
-                                     :adding adding?})
+                                     :activated activated?})
         pairing?   (= mode :pairing)
-        app        (or (deref app*)
-                       (if adding?
-                         :claude
-                         (rules/assistant-choice (:name (:assistant status)))))
+        app        (deref app*)
         copy       (get assistant-copy app)
         problem    (deref problem*)
 
@@ -202,61 +178,47 @@
                (.then (fn [outcome]
                         (reset! busy* false)
                         (if (= :connected outcome)
-                          (do
-                            (swap! status* assoc :connected true)
-                            (reset! activated* true))
+                          (reset! activated* true)
                           (reset! problem* outcome)))))))
 
-        on-manage
-        (mf/use-fn #(st/emit! (rt/nav :settings-integrations)))
-
-        on-close
-        (mf/use-fn #(reset! adding* false))
+        on-turn-off
+        (mf/use-fn
+         (fn [_]
+           (connect/confirm-turn-off! #(reset! activated* false))))
 
         on-select
         (mf/use-fn #(reset! app* %))]
 
-    (mf/with-effect []
-      (let [alive (volatile! true)]
-        (-> (connect/fetch-status)
-            (.then (fn [status]
-                     (when @alive
-                       (reset! status* status)))))
-        (fn [] (vreset! alive false))))
+    ;; From here on Studio's answer says it (AI may be turned off again).
+    (mf/with-effect [status activated?]
+      (when (and ^boolean activated? (= status :tab-ready))
+        (reset! activated* false)))
 
-    ;; While step 2 is open, ask now and then whether the app has connected;
-    ;; the card then becomes the status bar by itself. Not while the tab is
-    ;; hidden, and not for ever.
-    (mf/with-effect [pairing? adding?]
-      (when (and pairing? (not adding?))
-        (let [alive (volatile! true)
-              asked (volatile! 0)
-              timer (volatile! nil)
-              ask   (fn []
-                      (when (and @alive (not (.-hidden js/document)))
-                        (vswap! asked inc)
-                        (-> (connect/fetch-status)
-                            (.then (fn [fresh]
-                                     (when (and @alive (some? (:assistant fresh)))
-                                       (reset! status* fresh)))))))]
+    ;; While step 2 is open, ask now and then whether the app has connected.
+    ;; Not while the tab is hidden, and not for ever; the page also asks when
+    ;; the member comes back to this window.
+    (mf/with-effect [pairing?]
+      (when ^boolean pairing?
+        (let [asked (volatile! 0)
+              timer (volatile! nil)]
           (vreset! timer (js/setInterval
                           (fn []
-                            (if (>= @asked poll-max)
+                            (cond
+                              (>= @asked poll-max)
                               (js/clearInterval @timer)
-                              (ask)))
+
+                              (not (.-hidden js/document))
+                              (do
+                                (vswap! asked inc)
+                                (ss/refresh!))))
                           poll-ms))
           (fn []
-            (vreset! alive false)
             (js/clearInterval @timer)))))
 
     ;; `cond`, not `case`: the component macro compiled a `case` with a
     ;; default branch around hiccup into code that threw for every mode.
     (cond
-      (= mode :hidden)
-      nil
-
-      ;; D1: connected is the chip in the top bar (`ai-chip*`), not a bar here.
-      (= mode :connected)
+      (or (= mode :hidden) (= mode :connected))
       nil
 
       :else
@@ -269,15 +231,9 @@
          [:h2 {:id "ds-connect-title" :class (stl/css :card-title)}
           (tr "ds.connect.title")]
          [:p {:class (stl/css :card-lead)} (tr "ds.connect.lead")]]
-        (if adding?
-          [:button {:class (stl/css :card-close)
-                    :type "button"
-                    :on-click on-close
-                    :data-testid "ds-connect-done"}
-           (tr "ds.connect.done")]
-          [:span {:class (stl/css :progress)
-                  :data-testid "ds-connect-progress"}
-           (tr "ds.connect.progress" (str (rules/steps-done mode)))])]
+        [:span {:class (stl/css :progress)
+                :data-testid "ds-connect-progress"}
+         (tr "ds.connect.progress" (str (rules/steps-done mode)))]]
 
        [:div {:class (stl/css :steps)}
         ;; Step 1
@@ -300,7 +256,7 @@
                     :aria-checked pairing?
                     :aria-label (tr "ds.connect.step-1.switch")
                     :aria-busy (when (deref busy*) true)
-                    :on-click (if pairing? on-manage on-activate)
+                    :on-click (if pairing? on-turn-off on-activate)
                     :data-testid "ds-connect-switch"}
            [:span {:class (stl/css :switch-knob) :aria-hidden true}]]]
          [:p {:class (stl/css :step-text)}
@@ -350,10 +306,3 @@
                  :rel "noopener"
                  :tab-index (when-not pairing? -1)}
              (tr "ds.connect.guide")]]]]]]])))
-
-(mf/defc home-card*
-  "The card as the first row of the projects list (mounted from
-  `app.main.ui.dashboard.projects`)."
-  []
-  [:div {:class (stl/css :home-row)}
-   [:> connect-card*]])

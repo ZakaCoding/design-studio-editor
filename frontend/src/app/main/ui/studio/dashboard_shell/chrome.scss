@@ -864,7 +864,7 @@ $settings-sidebar: 264px;
     display: none;
   }
 
-  // "‹ Beranda"
+  // "‹ Kembali ke desainmu", or "‹ Ke file kamu"
   #{ws.on("main_ui_settings_sidebar__back-to-dashboard")} {
     @include ds.type("control");
 
@@ -873,6 +873,11 @@ $settings-sidebar: 264px;
     padding: 6px 10px;
     border-radius: ds.token("radius-control");
     color: ds.token("text-secondary");
+
+    // "‹ Beranda", under "‹ Kembali ke desainmu".
+    & + #{ws.on("main_ui_settings_sidebar__back-to-dashboard")} {
+      margin-block-start: 0;
+    }
 
     &:hover {
       color: ds.token("text-primary");
