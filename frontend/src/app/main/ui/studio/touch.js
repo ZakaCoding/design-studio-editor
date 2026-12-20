@@ -17,7 +17,7 @@
 const STYLE = `
 .ds-hand, .ds-keyboard, .ds-hand-tip {
   --ds-ink: #182421; --ds-mint: #9CC9B7; --ds-lime: #D8F28A;
-  font-family: Inter, "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "DS Inter", "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 .ds-hand, .ds-keyboard { position: fixed; z-index: 850; inset-inline-start: 0; inset-block-start: 0; transform: translate(calc(var(--x, -999px) - 100%), var(--y, -999px));
   inline-size: 44px; block-size: 44px; display: grid; place-items: center; padding: 0; border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px;
