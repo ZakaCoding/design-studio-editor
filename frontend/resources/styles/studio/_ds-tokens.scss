@@ -50,7 +50,9 @@ $core: (
   "color-brand-muted": #627169,
   // Font tokens hold the family; the fallback stacks are the ones /start uses.
   "font-display": string.unquote('"DS Funnel Display", system-ui, -apple-system, "Segoe UI", sans-serif'),
-  "font-text": string.unquote('"DS Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'),
+  "font-text": string.unquote(
+      '"DS Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
+    ),
   "font-mono": string.unquote('"DS Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace'),
   "font-wordmark": string.unquote('"DS Inter", system-ui, -apple-system, "Segoe UI", sans-serif'),
   "size-10": 10px,
